@@ -1,0 +1,17 @@
+version: v2
+modules:
+  - path: vks/relay/proto
+  - path: third_party/protovalidate
+lint:
+  use:
+    - STANDARD
+  ignore:
+    - third_party/protovalidate
+  except:
+    # Preserve the approved pre-extraction SignerRelay service and message identities.
+    - SERVICE_SUFFIX
+    - RPC_REQUEST_STANDARD_NAME
+    - RPC_RESPONSE_STANDARD_NAME
+breaking:
+  use:
+    - FILE

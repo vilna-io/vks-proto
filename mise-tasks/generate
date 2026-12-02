@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+if [ "$#" -gt 1 ]; then
+  echo "usage: $0 [workspace-root]" >&2
+  exit 2
+fi
+root=${1:-"$(CDPATH='' cd -- "$script_dir/.." && pwd -P)"}
+root=$(CDPATH='' cd -- "$root" && pwd -P)
+module_path=vks/relay/proto
+leaf=vks/relay
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+: "${GOCACHE:=$tmp/go-cache}"
+export GOCACHE
+
+if [ ! -d "$root/$module_path" ] ||
+  ! find "$root/$module_path" -type f -name '*.proto' -print -quit | grep -q .; then
+  printf '%s: missing relay schema sources\n' "$module_path" >&2
+  exit 1
+fi
+
+if ! resolved_leaf=$(CDPATH='' cd -- "$root/$leaf" 2>/dev/null && pwd -P); then
+  printf '%s: registered leaf directory does not exist\n' "$leaf" >&2
+  exit 1
+fi
+case "$resolved_leaf" in
+  "$root"/*)
+    ;;
+  *)
+    printf '%s: registered leaf resolves outside workspace root\n' "$leaf" >&2
+    exit 1
+    ;;
+esac
+
+find "$resolved_leaf" -type f -name '*.pb.go' -delete
+(
+  cd "$root"
+  buf generate
+)
+(
+  cd "$resolved_leaf"
+  GOWORK=off go mod tidy
+)

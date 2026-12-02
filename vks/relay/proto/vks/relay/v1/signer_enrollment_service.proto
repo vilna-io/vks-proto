@@ -1,0 +1,85 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// SignerEnrollmentService bootstraps identity on the same TLS listener as Connect.
+service SignerEnrollmentService {
+  rpc BeginEnrollment(BeginEnrollmentRequest) returns (BeginEnrollmentResponse);
+  rpc CompleteEnrollment(CompleteEnrollmentRequest) returns (CompleteEnrollmentResponse);
+}
+
+// BeginEnrollmentRequest presents the opaque one-time bearer credential.
+message BeginEnrollmentRequest {
+  string token = 1 [(buf.validate.field) = {
+    required: true
+    string: {min_len: 1}
+  }];
+}
+
+// BeginEnrollmentResponse carries the token's original challenge and result state.
+message BeginEnrollmentResponse {
+  bytes hub_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes hub_identity_public_key = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  string endpoint = 3 [(buf.validate.field) = {
+    required: true
+    string: {min_len: 1}
+  }];
+  bytes challenge = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  int64 expires_at_unix_ms = 5 [(buf.validate.field) = {required: true}];
+  bool is_completed = 6 [(buf.validate.field) = {required: true}];
+}
+
+// CompleteEnrollmentRequest supplies only the fields the signer chooses.
+// Hub identity, challenge and protocol version are reconstructed by the hub.
+message CompleteEnrollmentRequest {
+  string token = 1 [(buf.validate.field) = {
+    required: true
+    string: {min_len: 1}
+  }];
+  bytes signer_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes identity_public_key = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  bytes encryption_public_key = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  int64 signed_at_unix_ms = 5 [(buf.validate.field) = {required: true}];
+  bytes challenge_signature = 6 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// CompleteEnrollmentResponse pins the identity and endpoint for the permanent session.
+message CompleteEnrollmentResponse {
+  bytes hub_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes hub_identity_public_key = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  string endpoint = 3 [(buf.validate.field) = {
+    required: true
+    string: {min_len: 1}
+  }];
+}

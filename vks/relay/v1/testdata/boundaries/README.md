@@ -1,0 +1,16 @@
+# Signer validation boundary corpus
+
+cases.json inventories each textproto's expected validity and exact field/rule.
+Each case starts from the reviewed positive message in ../structural and changes
+one constraint at a time. Negative cases must report only the named field and rule;
+otherwise the test rejects a refusal caused by unrelated missing fields.
+
+The matrix covers token/endpoint absence and empty values; enrollment time presence
+with explicit zero allowed; required protocol1; persisted generation0..MaxInt64;
+well-sized malformed hash spelling; absent/empty/valid/malformed optional error
+axes; backend minimum, quorum1..5, acceptance maximum5 and lookup/bundle maximum64.
+ProtocolError generationMaxUint64 remains valid because it is diagnostic correlation,
+not a persisted session fence. Existing fixtures separately retain invalid display
+metadata, epoch0, explicitfalse completion and unknown correlations.
+
+Opaque canonical bytes are structural examples, not valid signed artifacts.

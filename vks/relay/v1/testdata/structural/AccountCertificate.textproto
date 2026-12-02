@@ -1,0 +1,3 @@
+# vks.relay.v1.AccountCertificate
+# Structural fixture only: opaque canonical bytes are verified by applications.
+certificate_canonical: "opaque"

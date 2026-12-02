@@ -1,0 +1,55 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+import "vks/relay/v1/control.proto";
+import "vks/relay/v1/mpc_relay.proto";
+import "vks/relay/v1/session.proto";
+import "vks/relay/v1/signer_catalogue.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// SignerFrame is one signer-to-Hub stream operation.
+export message SignerFrame {
+  reserved 5;
+
+  oneof payload {
+    option (buf.validate.oneof).required = true;
+    SignerHello signer_hello = 1;
+    Heartbeat heartbeat = 2;
+    VaultAcceptance vault_acceptance = 3;
+    RelayEnvelope mpc_relay = 4;
+    DKGAttestation dkg_attestation = 6;
+    ActivationAttestation activation_attestation = 7;
+    CertificateAcceptance certificate_acceptance = 8;
+    TransactionApproval transaction_approval = 9;
+    ProtocolError protocol_error = 10;
+    TransactionResult transaction_result = 11;
+    RelayAccepted relay_accepted = 12;
+    SignerBundleRequest signer_bundle_request = 13;
+  }
+}
+
+// HubFrame is one Hub-to-signer stream operation.
+export message HubFrame {
+  reserved 6, 7, 10;
+
+  oneof payload {
+    option (buf.validate.oneof).required = true;
+    HubHello hub_hello = 1;
+    Heartbeat heartbeat = 2;
+    VaultInvitation vault_invitation = 3;
+    AccountManifest account_manifest = 4;
+    RelayEnvelope mpc_relay = 5;
+    ActivationRequest activation_request = 8;
+    AccountCertificate account_certificate = 9;
+    ProtocolError protocol_error = 11;
+    RelayStored relay_stored = 12;
+    TransactionDecisionRequest transaction_decision_request = 13;
+    SigningAttemptRequest signing_attempt_request = 14;
+    AccountClosed account_closed = 15;
+    CeremonyAbort ceremony_abort = 16;
+    SignerBundleResult signer_bundle_result = 17;
+  }
+}

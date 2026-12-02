@@ -1,0 +1,3 @@
+# vks.relay.v1.AccountCertificate
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+certificate_canonical: "opaque" acceptances: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"} acceptances: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"} acceptances: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"} acceptances: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"} acceptances: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"}

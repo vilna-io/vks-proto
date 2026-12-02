@@ -1,0 +1,93 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// RelayEnvelope carries the exact signed and encrypted canonical core envelope bytes plus
+// routing projections that the untrusted Hub validates against header_canonical before
+// durable insertion. Key epoch zero is valid. Ciphertext is opaque to the Hub.
+export message RelayEnvelope {
+  bytes header_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes encapsulation = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  bytes ciphertext = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      min_len: 16
+      max_len: 4194320
+    }
+  }];
+  bytes sender_signature = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+  uint64 protocol_version = 5 [(buf.validate.field) = {
+    required: true
+    uint64: {const: 1}
+  }];
+  bytes message_id = 6 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes account_id = 7 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes account_manifest_hash = 8 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  uint64 key_epoch = 9;
+  bytes attempt_id = 10 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  string suite = 11;
+  bytes sender_signer_id = 12 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes recipient_signer_id = 13 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  uint64 round = 14;
+  uint64 sequence = 15;
+  int64 issued_at_unix_ms = 16;
+  int64 expires_at_unix_ms = 17;
+}
+
+// RelayStored confirms that the Hub durably inserted the exact envelope bytes.
+export message RelayStored {
+  bytes message_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes attempt_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+}
+
+// RelayAccepted confirms recipient validation and admission to the live attempt.
+export message RelayAccepted {
+  bytes message_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes attempt_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+}

@@ -1,0 +1,3 @@
+# vks.relay.v1.RelayEnvelope
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+header_canonical: "opaque" encapsulation: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" ciphertext: "cccccccccccccccc" sender_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" message_id: "1234567890123456" account_id: "1234567890123456" account_manifest_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" attempt_id: "1234567890123456" sender_signer_id: "1234567890123456" recipient_signer_id: "1234567890123456" key_epoch: 0 round: 0 sequence: 0 protocol_version: 2

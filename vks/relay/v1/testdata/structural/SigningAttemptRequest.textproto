@@ -1,0 +1,3 @@
+# vks.relay.v1.SigningAttemptRequest
+# Structural fixture only: opaque canonical bytes are verified by applications.
+intent_canonical: "opaque" quorum_signer_ids: "1234567890123456" attempt_id: "1234567890123456"

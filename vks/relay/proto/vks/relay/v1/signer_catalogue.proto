@@ -1,0 +1,85 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// SignerBundleRequest asks for the exact listed signer identities. Applications reject
+// duplicate or unknown identities rather than weakening the requested roster.
+export message SignerBundleRequest {
+  repeated bytes signer_ids = 1 [(buf.validate.field) = {
+    repeated: {
+      max_items: 64
+      items: {
+        bytes: {len: 16}
+      }
+    }
+  }];
+  // Nonzero raw UUID correlates one lookup within the authenticated session.
+  bytes request_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+    cel: {
+      id: "lookup.request_id.nonzero"
+      message: "request_id must be a nonzero UUID"
+      expression: "this != b\"\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\""
+    }
+  }];
+}
+
+// SignerBundle is untrusted discovery data. Consumers verify both public-key
+// fingerprints against their accepted immutable configuration before use.
+message SignerBundle {
+  bytes signer_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes identity_public_key = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  bytes encryption_public_key = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+}
+
+// SignerBundleResponse returns one bundle for every requested identity.
+export message SignerBundleResponse {
+  repeated SignerBundle bundles = 1 [(buf.validate.field) = {
+    repeated: {max_items: 64}
+  }];
+}
+
+// SignerBundleError is the authenticated discovery refusal vocabulary.
+enum SignerBundleError {
+  SIGNER_BUNDLE_ERROR_UNSPECIFIED = 0;
+  SIGNER_BUNDLE_ERROR_INVALID_ARGUMENT = 1;
+  SIGNER_BUNDLE_ERROR_NOT_FOUND = 2;
+  SIGNER_BUNDLE_ERROR_INTERNAL = 3;
+}
+
+// SignerBundleResult answers exactly one session-local lookup correlation.
+export message SignerBundleResult {
+  bytes request_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+    cel: {
+      id: "lookup.request_id.nonzero"
+      message: "request_id must be a nonzero UUID"
+      expression: "this != b\"\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\""
+    }
+  }];
+  oneof outcome {
+    option (buf.validate.oneof).required = true;
+    SignerBundleResponse response = 2;
+    SignerBundleError error = 3 [(buf.validate.field) = {
+      enum: {
+        defined_only: true
+        not_in: 0
+      }
+    }];
+  }
+}

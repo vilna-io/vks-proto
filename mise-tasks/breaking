@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P)
+module_path=vks/relay/proto
+leaf=vks/relay
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+tags_file="$tmp/tags"
+
+(
+  cd "$root"
+  buf lint "$module_path"
+  buf build "$module_path"
+)
+
+if [ -n "${BASELINE_REF:-}" ]; then
+  if ! printf '%s\n' "$BASELINE_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+    echo 'BASELINE_REF must be a full commit SHA' >&2
+    exit 1
+  fi
+  if ! object_type=$(git -C "$root" cat-file -t "$BASELINE_REF") || [ "$object_type" != commit ]; then
+    echo 'requested compatibility baseline is unavailable' >&2
+    exit 1
+  fi
+  baseline=$BASELINE_REF
+  against=".git#ref=$baseline,subdir=$module_path"
+else
+  if ! git -C "$root" tag --list "$leaf/v[0-9]*" --sort=-v:refname >"$tags_file"; then
+    echo 'failed to list relay compatibility tags' >&2
+    exit 1
+  fi
+  baseline=$(sed -n '1p' "$tags_file")
+  if [ -z "$baseline" ]; then
+    if [ "$(git -C "$root" rev-parse --is-shallow-repository)" = true ]; then
+      echo 'fetch full history to use the initial compatibility baseline' >&2
+      exit 1
+    fi
+    baseline=$(git -C "$root" rev-list --max-parents=0 HEAD)
+    against=".git#ref=$baseline,subdir=$module_path"
+  else
+    against=".git#tag=$baseline,subdir=$module_path"
+  fi
+fi
+
+(
+  cd "$root"
+  buf breaking "$module_path" --against "$against"
+)
+printf '%s: strict compatibility verified against %s\n' "$leaf" "$baseline"

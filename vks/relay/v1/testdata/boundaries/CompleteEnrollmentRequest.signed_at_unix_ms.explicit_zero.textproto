@@ -1,0 +1,3 @@
+# vks.relay.v1.CompleteEnrollmentRequest
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+token: "opaque-credential" signer_id: "1234567890123456" identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" encryption_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" challenge_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" signed_at_unix_ms: 0

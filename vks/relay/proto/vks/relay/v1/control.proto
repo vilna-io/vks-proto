@@ -1,0 +1,228 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// VaultInvitation carries an exact canonical core VaultManifest artifact.
+export message VaultInvitation {
+  bytes manifest_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+}
+
+// VaultAcceptance carries an exact signed canonical core VaultAcceptance artifact.
+export message VaultAcceptance {
+  bytes acceptance_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// AccountManifest announces one Hub-minted DKG attempt for an account. It replaces
+// CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
+// only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
+// valid initial share generation. The attempt deadline is capped by the account manifest's
+// own expiry.
+export message AccountManifest {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes attempt_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  int64 starts_at_unix_ms = 3;
+  bytes manifest_canonical = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  uint64 key_epoch = 5;
+  int64 attempt_deadline_unix_ms = 6;
+}
+
+// DKGAttestation carries an exact signed canonical core DKGAttestation artifact.
+export message DKGAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// ActivationRequest carries an exact canonical core ActivationChallenge and identifies the
+// Hub-minted activation attempt and minimal quorum asked to perform the self-test. The
+// attempt deadline is the attempt's own; it never extends the account manifest's expiry.
+export message ActivationRequest {
+  bytes challenge_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  repeated bytes quorum_signer_ids = 2 [(buf.validate.field) = {
+    repeated: {
+      min_items: 1
+      max_items: 5
+      items: {
+        bytes: {len: 16}
+      }
+    }
+  }];
+  bytes attempt_id = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  int64 attempt_deadline_unix_ms = 4;
+}
+
+// ActivationAttestation carries an exact signed canonical core ActivationAttestation. Only
+// the designated result party sets quorum_signature; absence otherwise is expected.
+export message ActivationAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+  bytes quorum_signature = 3;
+}
+
+// CertificateAcceptance carries an exact signed canonical core CertificateAcceptance.
+export message CertificateAcceptance {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// AccountCertificate carries the exact self-verifying certificate artifact. Acceptances
+// are absent for draft verification and complete for final activation.
+export message AccountCertificate {
+  bytes certificate_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  repeated CertificateAcceptance acceptances = 2 [(buf.validate.field) = {
+    repeated: {max_items: 5}
+  }];
+}
+
+// AccountClosed is the hub's own statement that a non-active account is over: failed,
+// expired or aborted. Idempotent, derived from committed state, re-announced on connect and
+// on every reconciliation tick. A signer retires a provisioning account on it and refuses it
+// for an active one.
+export message AccountClosed {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // The manifest hash as the artifacts spell it -- the ASCII of
+  // "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
+  // own convention for the field of this name.
+  bytes account_manifest_hash = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  // The hub's failure_code, or "expired" / "aborted" for the state-named causes.
+  string reason = 3;
+}
+
+// CeremonyAbort is the hub's own statement that one ceremony attempt is over -- expired,
+// replaced by a re-mint, or closed by a reported failure. Idempotent, derived from
+// committed state, re-announced while the closed attempt's own deadline has not passed
+// and silent afterwards, because a signer closes the run on that same deadline itself.
+// It carries no reason: the hub states the fact, and the signer records its own terminal
+// reason for the run it stops.
+export message CeremonyAbort {
+  bytes attempt_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes account_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // The manifest hash as the artifacts spell it -- the ASCII of
+  // "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
+  // own convention for the field of this name.
+  bytes account_manifest_hash = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+}
+
+// TransactionDecisionRequest asks the manager path for a decision before any signing
+// attempt exists. The intent artifact owns account, account-manifest, and key-epoch bindings.
+export message TransactionDecisionRequest {
+  bytes intent_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+}
+
+// TransactionApproval carries the exact signed manager approval or rejection artifact.
+export message TransactionApproval {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// SigningAttemptRequest announces the fresh Hub-minted signing attempt after approvals.
+// The intent remains exact canonical bytes; the attempt deadline never extends its expiry.
+export message SigningAttemptRequest {
+  bytes intent_canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  repeated bytes quorum_signer_ids = 2 [(buf.validate.field) = {
+    repeated: {
+      min_items: 1
+      max_items: 5
+      items: {
+        bytes: {len: 16}
+      }
+    }
+  }];
+  bytes attempt_id = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  int64 attempt_deadline_unix_ms = 4;
+}
+
+// TransactionResult carries the exact immutable canonical core TransactionResult artifact.
+export message TransactionResult {
+  reserved 1 to 3;
+
+  bytes canonical = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+}

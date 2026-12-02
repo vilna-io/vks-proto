@@ -1,0 +1,3 @@
+# vks.relay.v1.ProtocolError
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+code: PROTOCOL_ERROR_CODE_INVALID_ENVELOPE key_epoch: 0 session_generation: 0 control_resource_id: "1234567890123456"

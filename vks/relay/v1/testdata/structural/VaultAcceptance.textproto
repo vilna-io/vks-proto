@@ -1,0 +1,3 @@
+# vks.relay.v1.VaultAcceptance
+# Structural fixture only: opaque canonical bytes are verified by applications.
+acceptance_canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"

@@ -1,0 +1,3 @@
+# vks.relay.v1.HubHello
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" signer_name_status: 0

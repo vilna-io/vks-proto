@@ -1,0 +1,12 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "vks/relay/v1/stream.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// SignerRelay carries one authenticated long-lived signer session, including bounded key discovery.
+service SignerRelay {
+  rpc Connect(stream SignerFrame) returns (stream HubFrame);
+}

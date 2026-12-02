@@ -1,0 +1,20 @@
+version: v2
+inputs:
+  - directory: vks/relay/proto
+managed:
+  enabled: true
+  disable:
+    - file_option: go_package
+      path: buf/validate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/vilna-io/vks-proto
+plugins:
+  - local: protoc-gen-go
+    out: .
+    opt:
+      - module=github.com/vilna-io/vks-proto
+  - local: protoc-gen-go-grpc
+    out: .
+    opt:
+      - module=github.com/vilna-io/vks-proto

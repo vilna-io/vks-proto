@@ -1,0 +1,682 @@
+[
+  {
+    "name": "BeginEnrollmentRequest.token.absent",
+    "message": "BeginEnrollmentRequest",
+    "file": "BeginEnrollmentRequest.token.absent.textproto",
+    "valid": false,
+    "field": "token",
+    "rule": "required"
+  },
+  {
+    "name": "BeginEnrollmentRequest.token.empty",
+    "message": "BeginEnrollmentRequest",
+    "file": "BeginEnrollmentRequest.token.empty.textproto",
+    "valid": false,
+    "field": "token",
+    "rule": "string.min_len"
+  },
+  {
+    "name": "BeginEnrollmentRequest.token.nonempty",
+    "message": "BeginEnrollmentRequest",
+    "file": "BeginEnrollmentRequest.token.nonempty.textproto",
+    "valid": true,
+    "field": "token",
+    "rule": ""
+  },
+  {
+    "name": "CompleteEnrollmentRequest.token.absent",
+    "message": "CompleteEnrollmentRequest",
+    "file": "CompleteEnrollmentRequest.token.absent.textproto",
+    "valid": false,
+    "field": "token",
+    "rule": "required"
+  },
+  {
+    "name": "CompleteEnrollmentRequest.token.empty",
+    "message": "CompleteEnrollmentRequest",
+    "file": "CompleteEnrollmentRequest.token.empty.textproto",
+    "valid": false,
+    "field": "token",
+    "rule": "string.min_len"
+  },
+  {
+    "name": "CompleteEnrollmentRequest.token.nonempty",
+    "message": "CompleteEnrollmentRequest",
+    "file": "CompleteEnrollmentRequest.token.nonempty.textproto",
+    "valid": true,
+    "field": "token",
+    "rule": ""
+  },
+  {
+    "name": "BeginEnrollmentResponse.endpoint.absent",
+    "message": "BeginEnrollmentResponse",
+    "file": "BeginEnrollmentResponse.endpoint.absent.textproto",
+    "valid": false,
+    "field": "endpoint",
+    "rule": "required"
+  },
+  {
+    "name": "BeginEnrollmentResponse.endpoint.empty",
+    "message": "BeginEnrollmentResponse",
+    "file": "BeginEnrollmentResponse.endpoint.empty.textproto",
+    "valid": false,
+    "field": "endpoint",
+    "rule": "string.min_len"
+  },
+  {
+    "name": "BeginEnrollmentResponse.endpoint.nonempty",
+    "message": "BeginEnrollmentResponse",
+    "file": "BeginEnrollmentResponse.endpoint.nonempty.textproto",
+    "valid": true,
+    "field": "endpoint",
+    "rule": ""
+  },
+  {
+    "name": "CompleteEnrollmentResponse.endpoint.absent",
+    "message": "CompleteEnrollmentResponse",
+    "file": "CompleteEnrollmentResponse.endpoint.absent.textproto",
+    "valid": false,
+    "field": "endpoint",
+    "rule": "required"
+  },
+  {
+    "name": "CompleteEnrollmentResponse.endpoint.empty",
+    "message": "CompleteEnrollmentResponse",
+    "file": "CompleteEnrollmentResponse.endpoint.empty.textproto",
+    "valid": false,
+    "field": "endpoint",
+    "rule": "string.min_len"
+  },
+  {
+    "name": "CompleteEnrollmentResponse.endpoint.nonempty",
+    "message": "CompleteEnrollmentResponse",
+    "file": "CompleteEnrollmentResponse.endpoint.nonempty.textproto",
+    "valid": true,
+    "field": "endpoint",
+    "rule": ""
+  },
+  {
+    "name": "BeginEnrollmentResponse.expires_at_unix_ms.absent",
+    "message": "BeginEnrollmentResponse",
+    "file": "BeginEnrollmentResponse.expires_at_unix_ms.absent.textproto",
+    "valid": false,
+    "field": "expires_at_unix_ms",
+    "rule": "required"
+  },
+  {
+    "name": "BeginEnrollmentResponse.expires_at_unix_ms.explicit_zero",
+    "message": "BeginEnrollmentResponse",
+    "file": "BeginEnrollmentResponse.expires_at_unix_ms.explicit_zero.textproto",
+    "valid": true,
+    "field": "expires_at_unix_ms",
+    "rule": ""
+  },
+  {
+    "name": "CompleteEnrollmentRequest.signed_at_unix_ms.absent",
+    "message": "CompleteEnrollmentRequest",
+    "file": "CompleteEnrollmentRequest.signed_at_unix_ms.absent.textproto",
+    "valid": false,
+    "field": "signed_at_unix_ms",
+    "rule": "required"
+  },
+  {
+    "name": "CompleteEnrollmentRequest.signed_at_unix_ms.explicit_zero",
+    "message": "CompleteEnrollmentRequest",
+    "file": "CompleteEnrollmentRequest.signed_at_unix_ms.explicit_zero.textproto",
+    "valid": true,
+    "field": "signed_at_unix_ms",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.protocol_version.absent",
+    "message": "SignerHello",
+    "file": "SignerHello.protocol_version.absent.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "required"
+  },
+  {
+    "name": "SignerHello.protocol_version.zero",
+    "message": "SignerHello",
+    "file": "SignerHello.protocol_version.zero.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "SignerHello.protocol_version.incorrect",
+    "message": "SignerHello",
+    "file": "SignerHello.protocol_version.incorrect.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "SignerHello.protocol_version.v1",
+    "message": "SignerHello",
+    "file": "SignerHello.protocol_version.v1.textproto",
+    "valid": true,
+    "field": "protocol_version",
+    "rule": ""
+  },
+  {
+    "name": "HubHello.protocol_version.absent",
+    "message": "HubHello",
+    "file": "HubHello.protocol_version.absent.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "required"
+  },
+  {
+    "name": "HubHello.protocol_version.zero",
+    "message": "HubHello",
+    "file": "HubHello.protocol_version.zero.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "HubHello.protocol_version.incorrect",
+    "message": "HubHello",
+    "file": "HubHello.protocol_version.incorrect.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "HubHello.protocol_version.v1",
+    "message": "HubHello",
+    "file": "HubHello.protocol_version.v1.textproto",
+    "valid": true,
+    "field": "protocol_version",
+    "rule": ""
+  },
+  {
+    "name": "RelayEnvelope.protocol_version.absent",
+    "message": "RelayEnvelope",
+    "file": "RelayEnvelope.protocol_version.absent.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "required"
+  },
+  {
+    "name": "RelayEnvelope.protocol_version.zero",
+    "message": "RelayEnvelope",
+    "file": "RelayEnvelope.protocol_version.zero.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "RelayEnvelope.protocol_version.incorrect",
+    "message": "RelayEnvelope",
+    "file": "RelayEnvelope.protocol_version.incorrect.textproto",
+    "valid": false,
+    "field": "protocol_version",
+    "rule": "uint64.const"
+  },
+  {
+    "name": "RelayEnvelope.protocol_version.v1",
+    "message": "RelayEnvelope",
+    "file": "RelayEnvelope.protocol_version.v1.textproto",
+    "valid": true,
+    "field": "protocol_version",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.session_generation.absent",
+    "message": "SignerHello",
+    "file": "SignerHello.session_generation.absent.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.session_generation.zero",
+    "message": "SignerHello",
+    "file": "SignerHello.session_generation.zero.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.session_generation.max_int64",
+    "message": "SignerHello",
+    "file": "SignerHello.session_generation.max_int64.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.session_generation.overflow",
+    "message": "SignerHello",
+    "file": "SignerHello.session_generation.overflow.textproto",
+    "valid": false,
+    "field": "session_generation",
+    "rule": "uint64.lte"
+  },
+  {
+    "name": "Heartbeat.session_generation.absent",
+    "message": "Heartbeat",
+    "file": "Heartbeat.session_generation.absent.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "Heartbeat.session_generation.zero",
+    "message": "Heartbeat",
+    "file": "Heartbeat.session_generation.zero.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "Heartbeat.session_generation.max_int64",
+    "message": "Heartbeat",
+    "file": "Heartbeat.session_generation.max_int64.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "Heartbeat.session_generation.overflow",
+    "message": "Heartbeat",
+    "file": "Heartbeat.session_generation.overflow.textproto",
+    "valid": false,
+    "field": "session_generation",
+    "rule": "uint64.lte"
+  },
+  {
+    "name": "ProtocolError.session_generation.max_uint64",
+    "message": "ProtocolError",
+    "file": "ProtocolError.session_generation.max_uint64.textproto",
+    "valid": true,
+    "field": "session_generation",
+    "rule": ""
+  },
+  {
+    "name": "AccountClosed.account_manifest_hash.same_length_upper_hex",
+    "message": "AccountClosed",
+    "file": "AccountClosed.account_manifest_hash.same_length_upper_hex.textproto",
+    "valid": false,
+    "field": "account_manifest_hash",
+    "rule": "bytes.pattern"
+  },
+  {
+    "name": "CeremonyAbort.account_manifest_hash.same_length_upper_hex",
+    "message": "CeremonyAbort",
+    "file": "CeremonyAbort.account_manifest_hash.same_length_upper_hex.textproto",
+    "valid": false,
+    "field": "account_manifest_hash",
+    "rule": "bytes.pattern"
+  },
+  {
+    "name": "RelayEnvelope.account_manifest_hash.same_length_upper_hex",
+    "message": "RelayEnvelope",
+    "file": "RelayEnvelope.account_manifest_hash.same_length_upper_hex.textproto",
+    "valid": false,
+    "field": "account_manifest_hash",
+    "rule": "bytes.pattern"
+  },
+  {
+    "name": "ProtocolError.control_resource_id.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.control_resource_id.absent.textproto",
+    "valid": true,
+    "field": "control_resource_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.control_resource_id.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.control_resource_id.empty.textproto",
+    "valid": true,
+    "field": "control_resource_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.control_resource_id.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.control_resource_id.valid.textproto",
+    "valid": true,
+    "field": "control_resource_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.control_resource_id.malformed",
+    "message": "ProtocolError",
+    "file": "ProtocolError.control_resource_id.malformed.textproto",
+    "valid": false,
+    "field": "control_resource_id",
+    "rule": "error.control_resource_id.shape"
+  },
+  {
+    "name": "ProtocolError.account_id.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_id.absent.textproto",
+    "valid": true,
+    "field": "account_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_id.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_id.empty.textproto",
+    "valid": true,
+    "field": "account_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_id.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_id.valid.textproto",
+    "valid": true,
+    "field": "account_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_id.malformed",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_id.malformed.textproto",
+    "valid": false,
+    "field": "account_id",
+    "rule": "error.account_id.shape"
+  },
+  {
+    "name": "ProtocolError.attempt_id.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.attempt_id.absent.textproto",
+    "valid": true,
+    "field": "attempt_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.attempt_id.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.attempt_id.empty.textproto",
+    "valid": true,
+    "field": "attempt_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.attempt_id.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.attempt_id.valid.textproto",
+    "valid": true,
+    "field": "attempt_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.attempt_id.malformed",
+    "message": "ProtocolError",
+    "file": "ProtocolError.attempt_id.malformed.textproto",
+    "valid": false,
+    "field": "attempt_id",
+    "rule": "error.attempt_id.shape"
+  },
+  {
+    "name": "ProtocolError.message_id.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.message_id.absent.textproto",
+    "valid": true,
+    "field": "message_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.message_id.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.message_id.empty.textproto",
+    "valid": true,
+    "field": "message_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.message_id.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.message_id.valid.textproto",
+    "valid": true,
+    "field": "message_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.message_id.malformed",
+    "message": "ProtocolError",
+    "file": "ProtocolError.message_id.malformed.textproto",
+    "valid": false,
+    "field": "message_id",
+    "rule": "error.message_id.shape"
+  },
+  {
+    "name": "ProtocolError.signer_id.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.signer_id.absent.textproto",
+    "valid": true,
+    "field": "signer_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.signer_id.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.signer_id.empty.textproto",
+    "valid": true,
+    "field": "signer_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.signer_id.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.signer_id.valid.textproto",
+    "valid": true,
+    "field": "signer_id",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.signer_id.malformed",
+    "message": "ProtocolError",
+    "file": "ProtocolError.signer_id.malformed.textproto",
+    "valid": false,
+    "field": "signer_id",
+    "rule": "error.signer_id.shape"
+  },
+  {
+    "name": "ProtocolError.account_manifest_hash.absent",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_manifest_hash.absent.textproto",
+    "valid": true,
+    "field": "account_manifest_hash",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_manifest_hash.empty",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_manifest_hash.empty.textproto",
+    "valid": true,
+    "field": "account_manifest_hash",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_manifest_hash.valid",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_manifest_hash.valid.textproto",
+    "valid": true,
+    "field": "account_manifest_hash",
+    "rule": ""
+  },
+  {
+    "name": "ProtocolError.account_manifest_hash.malformed_length",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_manifest_hash.malformed_length.textproto",
+    "valid": false,
+    "field": "account_manifest_hash",
+    "rule": "error.account_manifest_hash.shape"
+  },
+  {
+    "name": "ProtocolError.account_manifest_hash.same_length_upper_hex",
+    "message": "ProtocolError",
+    "file": "ProtocolError.account_manifest_hash.same_length_upper_hex.textproto",
+    "valid": false,
+    "field": "account_manifest_hash",
+    "rule": "error.account_manifest_hash.shape"
+  },
+  {
+    "name": "SignerHello.backend_descriptors.items_0",
+    "message": "SignerHello",
+    "file": "SignerHello.backend_descriptors.items_0.textproto",
+    "valid": false,
+    "field": "backend_descriptors",
+    "rule": "repeated.min_items"
+  },
+  {
+    "name": "SignerHello.backend_descriptors.items_1",
+    "message": "SignerHello",
+    "file": "SignerHello.backend_descriptors.items_1.textproto",
+    "valid": true,
+    "field": "backend_descriptors",
+    "rule": ""
+  },
+  {
+    "name": "SignerHello.backend_descriptors.items_2",
+    "message": "SignerHello",
+    "file": "SignerHello.backend_descriptors.items_2.textproto",
+    "valid": true,
+    "field": "backend_descriptors",
+    "rule": ""
+  },
+  {
+    "name": "ActivationRequest.quorum_signer_ids.items_0",
+    "message": "ActivationRequest",
+    "file": "ActivationRequest.quorum_signer_ids.items_0.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.min_items"
+  },
+  {
+    "name": "ActivationRequest.quorum_signer_ids.items_1",
+    "message": "ActivationRequest",
+    "file": "ActivationRequest.quorum_signer_ids.items_1.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "ActivationRequest.quorum_signer_ids.items_5",
+    "message": "ActivationRequest",
+    "file": "ActivationRequest.quorum_signer_ids.items_5.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "ActivationRequest.quorum_signer_ids.items_6",
+    "message": "ActivationRequest",
+    "file": "ActivationRequest.quorum_signer_ids.items_6.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.max_items"
+  },
+  {
+    "name": "SigningAttemptRequest.quorum_signer_ids.items_0",
+    "message": "SigningAttemptRequest",
+    "file": "SigningAttemptRequest.quorum_signer_ids.items_0.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.min_items"
+  },
+  {
+    "name": "SigningAttemptRequest.quorum_signer_ids.items_1",
+    "message": "SigningAttemptRequest",
+    "file": "SigningAttemptRequest.quorum_signer_ids.items_1.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "SigningAttemptRequest.quorum_signer_ids.items_5",
+    "message": "SigningAttemptRequest",
+    "file": "SigningAttemptRequest.quorum_signer_ids.items_5.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "SigningAttemptRequest.quorum_signer_ids.items_6",
+    "message": "SigningAttemptRequest",
+    "file": "SigningAttemptRequest.quorum_signer_ids.items_6.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.max_items"
+  },
+  {
+    "name": "AccountCertificate.acceptances.items_0",
+    "message": "AccountCertificate",
+    "file": "AccountCertificate.acceptances.items_0.textproto",
+    "valid": true,
+    "field": "acceptances",
+    "rule": ""
+  },
+  {
+    "name": "AccountCertificate.acceptances.items_5",
+    "message": "AccountCertificate",
+    "file": "AccountCertificate.acceptances.items_5.textproto",
+    "valid": true,
+    "field": "acceptances",
+    "rule": ""
+  },
+  {
+    "name": "AccountCertificate.acceptances.items_6",
+    "message": "AccountCertificate",
+    "file": "AccountCertificate.acceptances.items_6.textproto",
+    "valid": false,
+    "field": "acceptances",
+    "rule": "repeated.max_items"
+  },
+  {
+    "name": "SignerBundleRequest.signer_ids.items_0",
+    "message": "SignerBundleRequest",
+    "file": "SignerBundleRequest.signer_ids.items_0.textproto",
+    "valid": true,
+    "field": "signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "SignerBundleRequest.signer_ids.items_64",
+    "message": "SignerBundleRequest",
+    "file": "SignerBundleRequest.signer_ids.items_64.textproto",
+    "valid": true,
+    "field": "signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "SignerBundleRequest.signer_ids.items_65",
+    "message": "SignerBundleRequest",
+    "file": "SignerBundleRequest.signer_ids.items_65.textproto",
+    "valid": false,
+    "field": "signer_ids",
+    "rule": "repeated.max_items"
+  },
+  {
+    "name": "SignerBundleResponse.bundles.items_0",
+    "message": "SignerBundleResponse",
+    "file": "SignerBundleResponse.bundles.items_0.textproto",
+    "valid": true,
+    "field": "bundles",
+    "rule": ""
+  },
+  {
+    "name": "SignerBundleResponse.bundles.items_64",
+    "message": "SignerBundleResponse",
+    "file": "SignerBundleResponse.bundles.items_64.textproto",
+    "valid": true,
+    "field": "bundles",
+    "rule": ""
+  },
+  {
+    "name": "SignerBundleResponse.bundles.items_65",
+    "message": "SignerBundleResponse",
+    "file": "SignerBundleResponse.bundles.items_65.textproto",
+    "valid": false,
+    "field": "bundles",
+    "rule": "repeated.max_items"
+  }
+]

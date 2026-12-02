@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+root=$(CDPATH='' cd -- "$script_dir/../.." && pwd -P)
+leaf=vks/relay
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+tags_file="$tmp/tags"
+
+if ! git -C "$root" tag --list "$leaf/v*" --sort=-v:refname >"$tags_file"; then
+  echo 'failed to list relay release tags' >&2
+  exit 1
+fi
+
+while IFS= read -r tag; do
+  version=${tag#"$leaf/v"}
+  if ! printf '%s\n' "$version" |
+    grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+    printf 'invalid relay release tag: %s\n' "$tag" >&2
+    exit 1
+  fi
+done <"$tags_file"
+
+tag=$(sed -n '1p' "$tags_file")
+if [ -z "$tag" ]; then
+  printf '%s: first release candidate; breaking uses the initial commit unless overridden\n' "$leaf"
+else
+  printf '%s: compatibility baseline %s\n' "$leaf" "$tag"
+fi

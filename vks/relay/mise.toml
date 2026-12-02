@@ -1,0 +1,11 @@
+[env]
+GOWORK = "off"
+
+[tasks.test]
+run = "go test -count=1 ./..."
+
+[tasks.build]
+run = "go build ./..."
+
+[tasks.check]
+run = "cd ../.. && mise run check"

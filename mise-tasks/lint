@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+if [ "$#" -gt 1 ]; then
+  echo "usage: $0 [workspace-root]" >&2
+  exit 2
+fi
+root=${1:-"$(CDPATH='' cd -- "$script_dir/.." && pwd -P)"}
+root=$(CDPATH='' cd -- "$root" && pwd -P)
+module_path=vks/relay/proto
+
+if [ ! -d "$root/$module_path" ] ||
+  ! find "$root/$module_path" -type f -name '*.proto' -print -quit | grep -q .; then
+  printf '%s: missing relay schema sources\n' "$module_path" >&2
+  exit 1
+fi
+
+(
+  cd "$root"
+  buf format --exit-code -d "$module_path"
+  buf lint "$module_path"
+)

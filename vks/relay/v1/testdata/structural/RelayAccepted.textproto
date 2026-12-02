@@ -1,0 +1,3 @@
+# vks.relay.v1.RelayAccepted
+# Structural fixture only: opaque canonical bytes are verified by applications.
+message_id: "1234567890123456" attempt_id: "1234567890123456"

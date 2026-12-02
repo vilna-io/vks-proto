@@ -1,0 +1,39 @@
+[tools]
+go = "1.27.4"
+buf = "1.75.0"
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
+"go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "1.6.2"
+"go:golang.org/x/exp/cmd/gorelease" = "0.0.0-20261201173642-769317750722"
+
+[settings]
+lockfile = true
+
+[tasks.install]
+run = "mise install"
+
+[tasks.format]
+run = "buf format -w"
+
+[tasks.test]
+run = "cd vks/relay && GOWORK=off mise run test"
+
+[tasks.lint]
+run = "./mise-tasks/lint"
+
+[tasks.generate]
+run = "./mise-tasks/generate"
+
+[tasks.verify]
+run = "./mise-tasks/verify"
+
+[tasks.breaking]
+run = "./mise-tasks/breaking"
+
+[tasks."release:check"]
+run = "./mise-tasks/release/check"
+
+[tasks."release:qualify"]
+run = "./mise-tasks/release/qualify"
+
+[tasks.check]
+run = "mise run test && mise run lint && mise run verify && mise run breaking && mise run release:check"

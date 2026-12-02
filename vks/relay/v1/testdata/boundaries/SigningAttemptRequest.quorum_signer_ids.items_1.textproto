@@ -1,0 +1,3 @@
+# vks.relay.v1.SigningAttemptRequest
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+intent_canonical: "opaque" attempt_id: "1234567890123456" quorum_signer_ids: "1234567890123456"

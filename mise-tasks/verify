@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+if [ "$#" -gt 1 ]; then
+  echo "usage: $0 [workspace-root]" >&2
+  exit 2
+fi
+root=${1:-"$(CDPATH='' cd -- "$script_dir/.." && pwd -P)"}
+root=$(CDPATH='' cd -- "$root" && pwd -P)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+workspace="$tmp/workspace"
+
+go_pin=$(awk -F'"' '/^go = "/ { print $2; exit }' "$root/mise.toml")
+if [ -z "$go_pin" ]; then
+  echo 'mise.toml: missing Go pin' >&2
+  exit 1
+fi
+leaf_go=$(awk '/^go [0-9]/ { print $2; exit }' "$root/vks/relay/go.mod")
+if [ "$(printf '%s\n' "$leaf_go" "$go_pin" | sort -V | head -n 1)" != "$leaf_go" ]; then
+  printf 'vks/relay/go.mod: go directive exceeds compiler %s\n' "$go_pin" >&2
+  exit 1
+fi
+
+mkdir -p "$workspace/vks"
+cp "$root/buf.yaml" "$root/buf.gen.yaml" "$workspace/"
+cp -R "$root/vks/relay" "$workspace/vks/relay"
+cp -R "$root/third_party" "$workspace/third_party"
+"$script_dir/generate" "$workspace"
+
+if [ ! -d "$root/vks/relay/v1" ] || [ ! -d "$workspace/vks/relay/v1" ]; then
+  echo 'vks/relay/v1: missing generated relay Go output' >&2
+  exit 1
+fi
+
+diff -ru "$root/vks/relay/v1" "$workspace/vks/relay/v1"
+diff -u "$root/vks/relay/go.mod" "$workspace/vks/relay/go.mod"
+diff -u "$root/vks/relay/go.sum" "$workspace/vks/relay/go.sum"
