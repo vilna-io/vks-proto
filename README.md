@@ -18,12 +18,6 @@ mise run check
 
 ## Compatibility
 
-The relay module retains Go 1.27.2 as its consumer minimum; owner checks use
-the pinned Go 1.27.4 toolchain. Keep the protobuf and gRPC generator pins aligned
-with the generated bindings' runtime requirements. After dependency changes,
-run root `mise run generate`, then `mise run check`; qualify the published
-dependency graph with `GOWORK=off`.
-
 `breaking` compares against the latest `vks/relay/v*` release tag, or the initial commit before the first release. Both paths run the same compatibility check. Fetch the full history and tags when using a shallow clone.
 
 Set `BASELINE_REF` to a full, lowercase commit SHA to compare against another locally available commit. A missing requested commit is an error. `release:check` validates release metadata separately; it does not replace the breaking-change check. No local task publishes or creates tags.
