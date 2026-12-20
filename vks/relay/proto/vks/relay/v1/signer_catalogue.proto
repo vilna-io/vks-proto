@@ -61,7 +61,9 @@ enum SignerBundleError {
   SIGNER_BUNDLE_ERROR_INTERNAL = 3;
 }
 
-// SignerBundleResult answers exactly one session-local lookup correlation.
+// SignerBundleResult answers exactly one session-local lookup correlation. An empty
+// outcome is how an outcome added by a newer Hub decodes, and readers keep error values
+// they do not know.
 export message SignerBundleResult {
   bytes request_id = 1 [(buf.validate.field) = {
     required: true
@@ -73,13 +75,7 @@ export message SignerBundleResult {
     }
   }];
   oneof outcome {
-    option (buf.validate.oneof).required = true;
     SignerBundleResponse response = 2;
-    SignerBundleError error = 3 [(buf.validate.field) = {
-      enum: {
-        defined_only: true
-        not_in: 0
-      }
-    }];
+    SignerBundleError error = 3 [(buf.validate.field).enum.not_in = 0];
   }
 }

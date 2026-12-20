@@ -42,10 +42,9 @@ func validateText(t *testing.T, v protovalidate.Validator, name, text string, va
 
 func TestSignerStructuralAdmission(t *testing.T) {
 	v := structuralValidator(t)
-	for _, name := range []string{"SignerFrame", "HubFrame", "VaultInvitation", "RelayEnvelope", "SignerHello"} {
+	for _, name := range []string{"VaultInvitation", "RelayEnvelope", "SignerHello", "HubHello", "UpdateRequired"} {
 		t.Run(name, func(t *testing.T) { validateText(t, v, name, "", false) })
 	}
-	validateText(t, v, "ProtocolError", "code: 127", false)
 	validateText(t, v, "ProtocolError", "", false)
 }
 
@@ -57,7 +56,7 @@ func TestProtocolErrorUnknownCorrelationsRemainOptional(t *testing.T) {
 
 func TestHelloInvalidDisplayNameDoesNotRejectSession(t *testing.T) {
 	v := structuralValidator(t)
-	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 1 backend_descriptors: {}`
+	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 2 backend_descriptors: {} release_version: "0.10.0"`
 	for _, name := range []string{"", ` name: ""`, ` name: "bad\nname"`} {
 		validateText(t, v, "SignerHello", hello+name, true)
 	}

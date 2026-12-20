@@ -29,9 +29,11 @@ export message RelayEnvelope {
     required: true
     bytes: {len: 64}
   }];
+  // The numeric relay protocol version. The schema does not pin it: the receiver decides
+  // which protocol versions it supports.
   uint64 protocol_version = 5 [(buf.validate.field) = {
     required: true
-    uint64: {const: 1}
+    uint64: {gt: 0}
   }];
   bytes message_id = 6 [(buf.validate.field) = {
     required: true

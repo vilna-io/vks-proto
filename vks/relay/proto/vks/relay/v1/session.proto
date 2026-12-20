@@ -19,7 +19,8 @@ export message SignerBackendDescriptor {
 
 // SignerHello carries the exact fields used to reconstruct and verify the signed
 // canonical core SignerHelloBody. Protocol version is the numeric signer protocol version,
-// not the canonical-layout version of that body.
+// not the canonical-layout version of that body. The schema does not pin it: the receiver
+// decides which protocol versions it supports and answers an unsupported one itself.
 export message SignerHello {
   reserved 2, 7, 10;
 
@@ -41,7 +42,7 @@ export message SignerHello {
   }];
   uint64 protocol_version = 8 [(buf.validate.field) = {
     required: true
-    uint64: {const: 1}
+    uint64: {gt: 0}
   }];
   bytes hub_id = 9 [(buf.validate.field) = {
     required: true
@@ -56,6 +57,28 @@ export message SignerHello {
   // announced the account's address format before minting a DKG attempt.
   repeated SignerBackendDescriptor backend_descriptors = 12 [(buf.validate.field) = {
     repeated: {min_items: 1}
+  }];
+  // The signer's release as MAJOR.MINOR.PATCH, without a v prefix or suffix.
+  string release_version = 13 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
+  }];
+  // Optional behaviours the signer build implements, such as relay.support.v1. The list is
+  // signed in the order sent, which must be strictly ascending by byte order. The schema
+  // checks only uniqueness; the receiver refuses a list that is not ascending. A reader
+  // keeps well-formed names it does not know. Neither the release nor the capabilities
+  // authorize anything: they only describe the build for compatibility decisions.
+  repeated string capabilities = 14 [(buf.validate.field) = {
+    repeated: {
+      max_items: 64
+      unique: true
+      items: {
+        string: {
+          max_bytes: 64
+          pattern: "^[a-z][a-z0-9]*(\\.[a-z0-9]+)+\\.v[1-9][0-9]*$"
+        }
+      }
+    }
   }];
 }
 
@@ -88,7 +111,7 @@ export message HubHello {
   }];
   uint64 protocol_version = 5 [(buf.validate.field) = {
     required: true
-    uint64: {const: 1}
+    uint64: {gt: 0}
   }];
   bytes hub_id = 6 [(buf.validate.field) = {
     required: true
@@ -101,8 +124,89 @@ export message HubHello {
   // The name the Hub's catalogue holds for this signer after processing
   // this SignerHello; empty when none is held.
   string signer_name = 8;
-  SignerNameStatus signer_name_status = 9 [(buf.validate.field) = {
-    enum: {defined_only: true}
+  // Readers keep values they do not know.
+  SignerNameStatus signer_name_status = 9;
+  // The Hub's release as MAJOR.MINOR.PATCH, without a v prefix or suffix.
+  string hub_release_version = 10 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
+  }];
+  // The Hub's support verdict for the release the signer announced.
+  SupportStatus support = 11 [(buf.validate.field).required = true];
+}
+
+// SupportState is the Hub's verdict on a connected signer's release. Readers keep values
+// they do not know.
+enum SupportState {
+  // Never sent.
+  SUPPORT_STATE_UNSPECIFIED = 0;
+  SUPPORT_STATE_SUPPORTED = 1;
+  // The release is still served, and a newer one is available.
+  SUPPORT_STATE_UPDATE_AVAILABLE = 2;
+}
+
+// SupportStatus tells a connected signer how the Hub's support policy treats its release.
+// It is a compatibility notice, not authorization.
+message SupportStatus {
+  SupportState state = 1;
+  // The newest release the Hub's policy knows, or the signer's own release when that is
+  // newer, as MAJOR.MINOR.PATCH. It is never older than the release the signer announced.
+  string latest_release = 2 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
+  }];
+  // When support for the signer's release ends. 0 means no deadline.
+  int64 supported_until_unix_ms = 3;
+  // Set when the Hub asks the signer to update.
+  bool update_required = 4;
+  // Machine-readable reason. Today it is empty unless update_required is set, and then it
+  // is patch_required. The hub may send other values later. A signer displays any
+  // non-empty reason it receives, as is, without depending on update_required.
+  string reason = 5 [(buf.validate.field).string.max_bytes = 64];
+  // Human-readable explanation for operators.
+  string detail = 6 [(buf.validate.field).string.max_bytes = 256];
+}
+
+// UpdateRequired is the Hub's signed refusal of a signer hello whose release it does not
+// serve. The identity signature covers a canonical body that includes the hello nonce,
+// which binds the refusal to one connection attempt.
+export message UpdateRequired {
+  bytes hub_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes signer_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // The nonce of the refused hello.
+  bytes hello_nonce = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+  // The minimum release this signer has to run to be served, as MAJOR.MINOR.PATCH. It is
+  // normally on the signer's own minor line or a newer one. When the signer runs a line
+  // newer than any the Hub knows, it is the minimum release of the newest line the Hub
+  // serves. It is never 0.0.0.
+  string minimum_release = 4 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
+  }];
+  // Machine-readable reason: line_expired or line_unknown. The set may grow; a reader
+  // displays a value it does not know as is.
+  string reason = 5 [(buf.validate.field) = {
+    required: true
+    string: {
+      min_len: 1
+      max_bytes: 64
+    }
+  }];
+  // Human-readable explanation for operators.
+  string detail = 6 [(buf.validate.field).string.max_bytes = 256];
+  int64 sent_at_unix_ms = 7;
+  bytes identity_signature = 8 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
   }];
 }
 
@@ -118,7 +222,8 @@ export message Heartbeat {
   }];
 }
 
-// ProtocolErrorCode is the closed V1 peer-error action vocabulary.
+// ProtocolErrorCode is the peer-error action vocabulary. Readers keep codes they do not
+// know.
 enum ProtocolErrorCode {
   PROTOCOL_ERROR_CODE_UNSPECIFIED = 0;
   PROTOCOL_ERROR_CODE_CONTROL_OVERLOAD = 1;
@@ -144,6 +249,10 @@ enum ProtocolErrorCode {
   // family rejects as invalid. The refusal is terminal: the attempt is closed
   // for that intent, and its redelivery produces no further signing work.
   PROTOCOL_ERROR_CODE_INTENT_INVALID = 12;
+  // The receiver does not know the frame it was sent, such as a payload case added by a
+  // newer peer, which decodes as an empty payload. Sent only after the hello exchange
+  // completes; before that, such a frame ends the attempt.
+  PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE = 13;
 }
 
 // ProtocolError carries every correlation value known at the failure site. Empty byte
@@ -154,10 +263,7 @@ export message ProtocolError {
 
   ProtocolErrorCode code = 1 [(buf.validate.field) = {
     required: true
-    enum: {
-      defined_only: true
-      not_in: 0
-    }
+    enum: {not_in: 0}
   }];
   string message = 2;
   bytes control_resource_id = 4 [(buf.validate.field).cel = {

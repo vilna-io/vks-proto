@@ -1,6 +1,7 @@
 package relayv1
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,7 +17,7 @@ import (
 func TestReviewedSignerCorpusAndWirePresence(t *testing.T) {
 	v := structuralValidator(t)
 	paths, err := filepath.Glob("testdata/structural/*.textproto")
-	if err != nil || len(paths) != 31 {
+	if err != nil || len(paths) != 32 {
 		t.Fatalf("corpus inventory: %d fixtures, %v", len(paths), err)
 	}
 	for _, path := range paths {
@@ -77,6 +78,37 @@ func TestReviewedSignerCorpusAndWirePresence(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A frame case added by a newer peer reaches an older reader as an unknown field. The
+// frame decodes with no payload, keeps the unknown bytes and passes validation.
+func TestUnknownFramePayloadDecodesEmptyAndIsPreserved(t *testing.T) {
+	v := structuralValidator(t)
+	wire := protowire.AppendTag(nil, 99, protowire.BytesType)
+	wire = protowire.AppendBytes(wire, []byte{0x0a, 0x03, 'n', 'e', 'w'})
+	for _, frame := range []proto.Message{&HubFrame{}, &SignerFrame{}} {
+		name := string(frame.ProtoReflect().Descriptor().Name())
+		if err := proto.Unmarshal(wire, frame); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		m := frame.ProtoReflect()
+		if m.WhichOneof(m.Descriptor().Oneofs().ByName("payload")) != nil {
+			t.Fatalf("%s: unknown case decoded into a known payload", name)
+		}
+		if !bytes.Equal(m.GetUnknown(), wire) {
+			t.Fatalf("%s: unknown payload bytes not preserved", name)
+		}
+		if err := v.Validate(frame); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		again, err := proto.Marshal(frame)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !bytes.Equal(again, wire) {
+			t.Fatalf("%s: re-marshal changed the unknown payload", name)
+		}
 	}
 }
 
@@ -142,9 +174,7 @@ func TestEnrollmentBooleanPresenceAndLookupOutcome(t *testing.T) {
 		t.Fatal("missing completion state accepted")
 	}
 	for _, text := range []string{
-		`request_id: "1234567890123456"`,
 		`request_id: "1234567890123456" error: SIGNER_BUNDLE_ERROR_UNSPECIFIED`,
-		`request_id: "1234567890123456" error: 127`,
 		`request_id: "\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000" response: {}`,
 	} {
 		validateText(t, v, "SignerBundleResult", text, false)

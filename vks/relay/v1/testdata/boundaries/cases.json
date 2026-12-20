@@ -141,15 +141,15 @@
     "file": "SignerHello.protocol_version.zero.textproto",
     "valid": false,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": "uint64.gt"
   },
   {
-    "name": "SignerHello.protocol_version.incorrect",
+    "name": "SignerHello.protocol_version.v2",
     "message": "SignerHello",
-    "file": "SignerHello.protocol_version.incorrect.textproto",
-    "valid": false,
+    "file": "SignerHello.protocol_version.v2.textproto",
+    "valid": true,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": ""
   },
   {
     "name": "SignerHello.protocol_version.v1",
@@ -173,15 +173,15 @@
     "file": "HubHello.protocol_version.zero.textproto",
     "valid": false,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": "uint64.gt"
   },
   {
-    "name": "HubHello.protocol_version.incorrect",
+    "name": "HubHello.protocol_version.v2",
     "message": "HubHello",
-    "file": "HubHello.protocol_version.incorrect.textproto",
-    "valid": false,
+    "file": "HubHello.protocol_version.v2.textproto",
+    "valid": true,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": ""
   },
   {
     "name": "HubHello.protocol_version.v1",
@@ -205,15 +205,15 @@
     "file": "RelayEnvelope.protocol_version.zero.textproto",
     "valid": false,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": "uint64.gt"
   },
   {
-    "name": "RelayEnvelope.protocol_version.incorrect",
+    "name": "RelayEnvelope.protocol_version.v2",
     "message": "RelayEnvelope",
-    "file": "RelayEnvelope.protocol_version.incorrect.textproto",
-    "valid": false,
+    "file": "RelayEnvelope.protocol_version.v2.textproto",
+    "valid": true,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": ""
   },
   {
     "name": "RelayEnvelope.protocol_version.v1",

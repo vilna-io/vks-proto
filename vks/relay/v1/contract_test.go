@@ -1,6 +1,7 @@
 package relayv1
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 	"testing"
@@ -82,6 +83,7 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		15: "account_closed",
 		16: "ceremony_abort",
 		17: "signer_bundle_result",
+		18: "update_required",
 	})
 	assertReservedNumber(t, "HubFrame", 6)
 	assertReservedNumber(t, "HubFrame", 7)
@@ -91,6 +93,8 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 15, "AccountClosed")
 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 16, "CeremonyAbort")
+
+	assertOneofCaseTargetsMessage(t, "HubFrame", 18, "UpdateRequired")
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -102,7 +106,7 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	}
 }
 
-func TestSignedHellosCarryTheSingleProtocolVersionAndIdentityBindings(t *testing.T) {
+func TestSignedHellosCarryProtocolVersionAndIdentityBindings(t *testing.T) {
 	t.Parallel()
 
 	assertFields(t, "SignerHello", map[protoreflect.FieldNumber]fieldContract{
@@ -115,21 +119,25 @@ func TestSignedHellosCarryTheSingleProtocolVersionAndIdentityBindings(t *testing
 		9:  {"hub_id", protoreflect.BytesKind, false},
 		11: {"name", protoreflect.StringKind, false},
 		12: {"backend_descriptors", protoreflect.MessageKind, true},
+		13: {"release_version", protoreflect.StringKind, false},
+		14: {"capabilities", protoreflect.StringKind, true},
 	})
 	assertReservedNumber(t, "SignerHello", 2)
 	assertReservedNumber(t, "SignerHello", 7)
 	assertReservedNumber(t, "SignerHello", 10)
 
 	assertFields(t, "HubHello", map[protoreflect.FieldNumber]fieldContract{
-		1: {"hub_identity_public_key", protoreflect.BytesKind, false},
-		2: {"nonce", protoreflect.BytesKind, false},
-		3: {"sent_at_unix_ms", protoreflect.Int64Kind, false},
-		4: {"identity_signature", protoreflect.BytesKind, false},
-		5: {"protocol_version", protoreflect.Uint64Kind, false},
-		6: {"hub_id", protoreflect.BytesKind, false},
-		7: {"signer_id", protoreflect.BytesKind, false},
-		8: {"signer_name", protoreflect.StringKind, false},
-		9: {"signer_name_status", protoreflect.EnumKind, false},
+		1:  {"hub_identity_public_key", protoreflect.BytesKind, false},
+		2:  {"nonce", protoreflect.BytesKind, false},
+		3:  {"sent_at_unix_ms", protoreflect.Int64Kind, false},
+		4:  {"identity_signature", protoreflect.BytesKind, false},
+		5:  {"protocol_version", protoreflect.Uint64Kind, false},
+		6:  {"hub_id", protoreflect.BytesKind, false},
+		7:  {"signer_id", protoreflect.BytesKind, false},
+		8:  {"signer_name", protoreflect.StringKind, false},
+		9:  {"signer_name_status", protoreflect.EnumKind, false},
+		10: {"hub_release_version", protoreflect.StringKind, false},
+		11: {"support", protoreflect.MessageKind, false},
 	})
 	if messageDescriptor(t, "HubHello").Fields().ByName("session_generation") != nil {
 		t.Fatal("HubHello must not invent a session generation")
@@ -255,7 +263,7 @@ func TestRelayEnvelopeCarriesExactSignedRoutingAndPayloadBytes(t *testing.T) {
 	}
 }
 
-func TestProtocolErrorHasClosedCodesAndEveryCorrelationAxis(t *testing.T) {
+func TestProtocolErrorCodesKeepTheirNumbersAndEveryCorrelationAxis(t *testing.T) {
 	t.Parallel()
 
 	wantCodes := []string{
@@ -272,6 +280,7 @@ func TestProtocolErrorHasClosedCodesAndEveryCorrelationAxis(t *testing.T) {
 		"PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH",
 		"PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID",
 		"PROTOCOL_ERROR_CODE_INTENT_INVALID",
+		"PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE",
 	}
 	enum := enumDescriptor(t, "ProtocolErrorCode")
 	gotCodes := make([]string, 0, enum.Values().Len())
@@ -297,6 +306,7 @@ func TestProtocolErrorHasClosedCodesAndEveryCorrelationAxis(t *testing.T) {
 		"PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH":     10,
 		"PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID": 11,
 		"PROTOCOL_ERROR_CODE_INTENT_INVALID":        12,
+		"PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE":   13,
 	}
 	for name, wantNum := range codes {
 		if got := int32(enum.Values().ByName(protoreflect.Name(name)).Number()); got != wantNum {
@@ -329,7 +339,7 @@ func TestHeartbeatIsBoundToTheCurrentSignerSession(t *testing.T) {
 	})
 }
 
-func TestCandidateContainsExactlySevenConcernSchemasAndNoForbiddenSurface(t *testing.T) {
+func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *testing.T) {
 	t.Parallel()
 
 	wantFiles := []string{
@@ -339,6 +349,7 @@ func TestCandidateContainsExactlySevenConcernSchemasAndNoForbiddenSurface(t *tes
 		"vks/relay/v1/signer_catalogue.proto",
 		"vks/relay/v1/signer_enrollment_service.proto",
 		"vks/relay/v1/signer_relay_service.proto",
+		"vks/relay/v1/signer_support_service.proto",
 		"vks/relay/v1/stream.proto",
 	}
 	var gotFiles []string
@@ -384,6 +395,163 @@ func TestCandidateContainsExactlySevenConcernSchemasAndNoForbiddenSurface(t *tes
 					t.Errorf("%s has forbidden stream field %s", frame, name)
 				}
 			}
+		}
+	}
+}
+
+// Valid hello, refusal and envelope fixtures; each test below changes one value at a time.
+const (
+	validRelayEnvelope = `header_canonical: "opaque" encapsulation: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" ciphertext: "cccccccccccccccc" sender_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" message_id: "1234567890123456" account_id: "1234567890123456" account_manifest_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" attempt_id: "1234567890123456" sender_signer_id: "1234567890123456" recipient_signer_id: "1234567890123456"`
+	validSignerHello   = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {} release_version: "0.10.0"`
+	validHubHello      = `hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" hub_release_version: "0.10.0"`
+	validSupport       = ` support: {state: SUPPORT_STATE_SUPPORTED latest_release: "0.10.0"}`
+	validRefusal       = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "line_expired" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
+)
+
+func TestHellosCarryReleaseCapabilitiesAndSupportStatus(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const capabilities = ` capabilities: "relay.frame.update.v1" capabilities: "relay.support.v1"`
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2", true)
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+capabilities, true)
+
+	withoutRelease := strings.Replace(validSignerHello, ` release_version: "0.10.0"`, "", 1)
+	for _, release := range []string{"v0.10.0", "0.10", "00.1.0", "1000000.0.0", "0.10.0-rc.1"} {
+		validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 2 release_version: "`+release+`"`, false)
+	}
+	validateText(t, v, "SignerHello", withoutRelease+" protocol_version: 2", false)
+	validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 2 release_version: "999999.0.0"`, true)
+
+	for _, invalid := range []string{
+		` capabilities: "Relay.support.v1"`,
+		` capabilities: "relay.support.v1" capabilities: "relay.support.v1"`,
+		` capabilities: "relay.v1"`,
+		` capabilities: "relay.support.v0"`,
+		` capabilities: "relay.support"`,
+		` capabilities: "r` + strings.Repeat("a", 59) + `.b.v1"`,
+	} {
+		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+invalid, false)
+	}
+	validateText(t, v, "SignerHello", validSignerHello+` protocol_version: 2 capabilities: "r`+strings.Repeat("a", 58)+`.b.v1"`, true)
+
+	var many strings.Builder
+	for index := 0; index < 65; index++ {
+		fmt.Fprintf(&many, ` capabilities: "relay.c%d.v1"`, index)
+	}
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+many.String(), false)
+	sixtyFour := many.String()[:strings.LastIndex(many.String(), " capabilities:")]
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+sixtyFour, true)
+
+	validateText(t, v, "HubHello", validHubHello+" protocol_version: 2", false)
+	validateText(t, v, "HubHello", validHubHello+" protocol_version: 2"+validSupport, true)
+	validateText(t, v, "HubHello", strings.Replace(validHubHello, ` hub_release_version: "0.10.0"`, "", 1)+" protocol_version: 2"+validSupport, false)
+	validateText(t, v, "HubHello", strings.Replace(validHubHello, `"0.10.0"`, `"v0.10.0"`, 1)+" protocol_version: 2"+validSupport, false)
+}
+
+func TestSupportStatusShape(t *testing.T) {
+	t.Parallel()
+
+	assertFields(t, "SupportStatus", map[protoreflect.FieldNumber]fieldContract{
+		1: {"state", protoreflect.EnumKind, false},
+		2: {"latest_release", protoreflect.StringKind, false},
+		3: {"supported_until_unix_ms", protoreflect.Int64Kind, false},
+		4: {"update_required", protoreflect.BoolKind, false},
+		5: {"reason", protoreflect.StringKind, false},
+		6: {"detail", protoreflect.StringKind, false},
+	})
+	assertEnumValues(t, "SupportState", []string{
+		"SUPPORT_STATE_UNSPECIFIED",
+		"SUPPORT_STATE_SUPPORTED",
+		"SUPPORT_STATE_UPDATE_AVAILABLE",
+	})
+
+	v := structuralValidator(t)
+	const status = `state: SUPPORT_STATE_UPDATE_AVAILABLE supported_until_unix_ms: 1 update_required: true`
+	validateText(t, v, "SupportStatus", status+` latest_release: "1.2.3" reason: "`+strings.Repeat("r", 64)+`" detail: "`+strings.Repeat("d", 256)+`"`, true)
+	validateText(t, v, "SupportStatus", status, false)
+	validateText(t, v, "SupportStatus", status+` latest_release: "1.2"`, false)
+	validateText(t, v, "SupportStatus", status+` latest_release: "1.2.3" reason: "`+strings.Repeat("r", 65)+`"`, false)
+	validateText(t, v, "SupportStatus", status+` latest_release: "1.2.3" detail: "`+strings.Repeat("d", 257)+`"`, false)
+	// A state value a newer Hub adds still reads.
+	validateText(t, v, "SupportStatus", `state: 99 latest_release: "1.2.3"`, true)
+}
+
+func TestProtocolVersionIsNotPinnedBySchema(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	for _, version := range []string{"2", "3"} {
+		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: "+version, true)
+		validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: "+version, true)
+		validateText(t, v, "RelayEnvelope", validRelayEnvelope+" protocol_version: "+version, true)
+	}
+	for _, unset := range []string{"", " protocol_version: 0"} {
+		validateText(t, v, "SignerHello", validSignerHello+unset, false)
+		validateText(t, v, "HubHello", validHubHello+validSupport+unset, false)
+		validateText(t, v, "RelayEnvelope", validRelayEnvelope+unset, false)
+	}
+}
+
+func TestUnknownFramesAndEnumValuesPassValidation(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	// An empty payload is how a frame added by a newer peer decodes.
+	validateText(t, v, "SignerFrame", "", true)
+	validateText(t, v, "HubFrame", "", true)
+	validateText(t, v, "ProtocolError", "code: 99", true)
+	validateText(t, v, "ProtocolError", "code: 0", false)
+	validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: 2 signer_name_status: 99", true)
+	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456"`, true)
+	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456" error: 99`, true)
+	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456" error: SIGNER_BUNDLE_ERROR_UNSPECIFIED`, false)
+}
+
+func TestUpdateRequiredShape(t *testing.T) {
+	t.Parallel()
+
+	assertFields(t, "UpdateRequired", map[protoreflect.FieldNumber]fieldContract{
+		1: {"hub_id", protoreflect.BytesKind, false},
+		2: {"signer_id", protoreflect.BytesKind, false},
+		3: {"hello_nonce", protoreflect.BytesKind, false},
+		4: {"minimum_release", protoreflect.StringKind, false},
+		5: {"reason", protoreflect.StringKind, false},
+		6: {"detail", protoreflect.StringKind, false},
+		7: {"sent_at_unix_ms", protoreflect.Int64Kind, false},
+		8: {"identity_signature", protoreflect.BytesKind, false},
+	})
+
+	v := structuralValidator(t)
+	validateText(t, v, "UpdateRequired", validRefusal, true)
+	validateText(t, v, "UpdateRequired", validRefusal+` detail: "`+strings.Repeat("d", 256)+`"`, true)
+	for _, invalid := range []struct{ from, to string }{
+		{`hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"`, `hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"`},
+		{`identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`, `identity_signature: "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`},
+		{`reason: "line_expired"`, `reason: ""`},
+		{`reason: "line_expired"`, `reason: "` + strings.Repeat("r", 65) + `"`},
+		{`hub_id: "1234567890123456"`, `hub_id: "123456789012345"`},
+		{`signer_id: "1234567890123456"`, ``},
+		{`sent_at_unix_ms: 1`, `sent_at_unix_ms: 1 detail: "` + strings.Repeat("d", 257) + `"`},
+		{`minimum_release: "0.11.0"`, ``},
+		{`minimum_release: "0.11.0"`, `minimum_release: ""`},
+		{`minimum_release: "0.11.0"`, `minimum_release: "v0.10.0"`},
+	} {
+		validateText(t, v, "UpdateRequired", strings.Replace(validRefusal, invalid.from, invalid.to, 1), false)
+	}
+}
+
+func assertEnumValues(t *testing.T, name protoreflect.Name, want []string) {
+	t.Helper()
+
+	values := enumDescriptor(t, name).Values()
+	if values.Len() != len(want) {
+		t.Fatalf("%s value count = %d, want %d", name, values.Len(), len(want))
+	}
+	for number, valueName := range want {
+		value := values.ByNumber(protoreflect.EnumNumber(number))
+		if value == nil || string(value.Name()) != valueName {
+			t.Errorf("%s value %d = %v, want %s", name, number, value, valueName)
 		}
 	}
 }
