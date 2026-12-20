@@ -483,8 +483,10 @@ func TestProtocolVersionIsNotPinnedBySchema(t *testing.T) {
 		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: "+version, true)
 		validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: "+version, true)
 	}
-	validateText(t, v, "SignerHello", validSignerHello, false)
-	validateText(t, v, "HubHello", validHubHello+validSupport, false)
+	for _, unset := range []string{"", " protocol_version: 0"} {
+		validateText(t, v, "SignerHello", validSignerHello+unset, false)
+		validateText(t, v, "HubHello", validHubHello+validSupport+unset, false)
+	}
 }
 
 func TestUnknownFramesAndEnumValuesPassValidation(t *testing.T) {
@@ -527,6 +529,9 @@ func TestUpdateRequiredShape(t *testing.T) {
 		{`hub_id: "1234567890123456"`, `hub_id: "123456789012345"`},
 		{`signer_id: "1234567890123456"`, ``},
 		{`sent_at_unix_ms: 1`, `sent_at_unix_ms: 1 detail: "` + strings.Repeat("d", 257) + `"`},
+		{`minimum_release: "0.11.0"`, ``},
+		{`minimum_release: "0.11.0"`, `minimum_release: ""`},
+		{`minimum_release: "0.11.0"`, `minimum_release: "v0.10.0"`},
 	} {
 		validateText(t, v, "UpdateRequired", strings.Replace(validRefusal, invalid.from, invalid.to, 1), false)
 	}

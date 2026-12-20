@@ -40,7 +40,10 @@ export message SignerHello {
     required: true
     bytes: {len: 64}
   }];
-  uint64 protocol_version = 8 [(buf.validate.field).required = true];
+  uint64 protocol_version = 8 [(buf.validate.field) = {
+    required: true
+    uint64: {gt: 0}
+  }];
   bytes hub_id = 9 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -104,7 +107,10 @@ export message HubHello {
     required: true
     bytes: {len: 64}
   }];
-  uint64 protocol_version = 5 [(buf.validate.field).required = true];
+  uint64 protocol_version = 5 [(buf.validate.field) = {
+    required: true
+    uint64: {gt: 0}
+  }];
   bytes hub_id = 6 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -172,8 +178,11 @@ export message UpdateRequired {
     required: true
     bytes: {len: 32}
   }];
-  // The oldest release the Hub serves.
-  string minimum_release = 4;
+  // The oldest release the Hub serves, as MAJOR.MINOR.PATCH.
+  string minimum_release = 4 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
+  }];
   // Machine-readable reason; readers keep values they do not know.
   string reason = 5 [(buf.validate.field) = {
     required: true

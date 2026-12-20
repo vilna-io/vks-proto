@@ -139,9 +139,9 @@
     "name": "SignerHello.protocol_version.zero",
     "message": "SignerHello",
     "file": "SignerHello.protocol_version.zero.textproto",
-    "valid": true,
+    "valid": false,
     "field": "protocol_version",
-    "rule": ""
+    "rule": "uint64.gt"
   },
   {
     "name": "SignerHello.protocol_version.v2",
@@ -171,9 +171,9 @@
     "name": "HubHello.protocol_version.zero",
     "message": "HubHello",
     "file": "HubHello.protocol_version.zero.textproto",
-    "valid": true,
+    "valid": false,
     "field": "protocol_version",
-    "rule": ""
+    "rule": "uint64.gt"
   },
   {
     "name": "HubHello.protocol_version.v2",

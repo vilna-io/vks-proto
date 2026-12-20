@@ -1674,7 +1674,7 @@ type UpdateRequired_builder struct {
 	SignerId []byte
 	// The nonce of the refused hello.
 	HelloNonce []byte
-	// The oldest release the Hub serves.
+	// The oldest release the Hub serves, as MAJOR.MINOR.PATCH.
 	MinimumRelease *string
 	// Machine-readable reason; readers keep values they do not know.
 	Reason *string
@@ -2242,7 +2242,7 @@ const file_vks_relay_v1_session_proto_rawDesc = "" +
 	"\x05suite\x18\x01 \x01(\tR\x05suite\x12\x14\n" +
 	"\x05curve\x18\x02 \x01(\tR\x05curve\x12\x18\n" +
 	"\abackend\x18\x03 \x01(\tR\abackend\x12\x18\n" +
-	"\aversion\x18\x04 \x01(\tR\aversionX\x02\"\xb9\x05\n" +
+	"\aversion\x18\x04 \x01(\tR\aversionX\x02\"\xbd\x05\n" +
 	"\vSignerHello\x12'\n" +
 	"\tsigner_id\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\bsignerId\x12'\n" +
@@ -2252,15 +2252,16 @@ const file_vks_relay_v1_session_proto_rawDesc = "" +
 	"\x18\xff\xff\xff\xff\xff\xff\xff\xff\x7fR\x11sessionGeneration\x12%\n" +
 	"\x0fsent_at_unix_ms\x18\x05 \x01(\x03R\fsentAtUnixMs\x129\n" +
 	"\x12identity_signature\x18\x06 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x121\n" +
-	"\x10protocol_version\x18\b \x01(\x04B\x06\xbaH\x03\xc8\x01\x01R\x0fprotocolVersion\x12!\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x125\n" +
+	"\x10protocol_version\x18\b \x01(\x04B\n" +
+	"\xbaH\a\xc8\x01\x012\x02 \x00R\x0fprotocolVersion\x12!\n" +
 	"\x06hub_id\x18\t \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\x05hubId\x12\x12\n" +
 	"\x04name\x18\v \x01(\tR\x04name\x12`\n" +
 	"\x13backend_descriptors\x18\f \x03(\v2%.vks.relay.v1.SignerBackendDescriptorB\b\xbaH\x05\x92\x01\x02\b\x01R\x12backendDescriptors\x12r\n" +
 	"\x0frelease_version\x18\r \x01(\tBI\xbaHF\xc8\x01\x01rA2?^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$R\x0ereleaseVersion\x12b\n" +
 	"\fcapabilities\x18\x0e \x03(\tB>\xbaH;\x92\x018\x10@\x18\x01\"2r0(@2,^[a-z][a-z0-9]*(\\.[a-z0-9]+)+\\.v[1-9][0-9]*$R\fcapabilitiesJ\x04\b\x02\x10\x03J\x04\b\a\x10\bJ\x04\b\n" +
-	"\x10\vX\x02\"\xfb\x04\n" +
+	"\x10\vX\x02\"\xff\x04\n" +
 	"\bHubHello\x12A\n" +
 	"\x17hub_identity_public_key\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h R\x14hubIdentityPublicKey\x12 \n" +
@@ -2268,8 +2269,9 @@ const file_vks_relay_v1_session_proto_rawDesc = "" +
 	"\xbaH\a\xc8\x01\x01z\x02h R\x05nonce\x12%\n" +
 	"\x0fsent_at_unix_ms\x18\x03 \x01(\x03R\fsentAtUnixMs\x129\n" +
 	"\x12identity_signature\x18\x04 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x121\n" +
-	"\x10protocol_version\x18\x05 \x01(\x04B\x06\xbaH\x03\xc8\x01\x01R\x0fprotocolVersion\x12!\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x125\n" +
+	"\x10protocol_version\x18\x05 \x01(\x04B\n" +
+	"\xbaH\a\xc8\x01\x012\x02 \x00R\x0fprotocolVersion\x12!\n" +
 	"\x06hub_id\x18\x06 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\x05hubId\x12'\n" +
 	"\tsigner_id\x18\a \x01(\fB\n" +
@@ -2286,7 +2288,7 @@ const file_vks_relay_v1_session_proto_rawDesc = "" +
 	"\x17supported_until_unix_ms\x18\x03 \x01(\x03R\x14supportedUntilUnixMs\x12'\n" +
 	"\x0fupdate_required\x18\x04 \x01(\bR\x0eupdateRequired\x12\x1f\n" +
 	"\x06reason\x18\x05 \x01(\tB\a\xbaH\x04r\x02(@R\x06reason\x12 \n" +
-	"\x06detail\x18\x06 \x01(\tB\b\xbaH\x05r\x03(\x80\x02R\x06detail\"\xde\x02\n" +
+	"\x06detail\x18\x06 \x01(\tB\b\xbaH\x05r\x03(\x80\x02R\x06detail\"\xa9\x03\n" +
 	"\x0eUpdateRequired\x12!\n" +
 	"\x06hub_id\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\x05hubId\x12'\n" +
@@ -2294,8 +2296,8 @@ const file_vks_relay_v1_session_proto_rawDesc = "" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\bsignerId\x12+\n" +
 	"\vhello_nonce\x18\x03 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h R\n" +
-	"helloNonce\x12'\n" +
-	"\x0fminimum_release\x18\x04 \x01(\tR\x0eminimumRelease\x12$\n" +
+	"helloNonce\x12r\n" +
+	"\x0fminimum_release\x18\x04 \x01(\tBI\xbaHF\xc8\x01\x01rA2?^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$R\x0eminimumRelease\x12$\n" +
 	"\x06reason\x18\x05 \x01(\tB\f\xbaH\t\xc8\x01\x01r\x04\x10\x01(@R\x06reason\x12 \n" +
 	"\x06detail\x18\x06 \x01(\tB\b\xbaH\x05r\x03(\x80\x02R\x06detail\x12%\n" +
 	"\x0fsent_at_unix_ms\x18\a \x01(\x03R\fsentAtUnixMs\x129\n" +
