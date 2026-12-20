@@ -399,12 +399,13 @@ func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *tes
 	}
 }
 
-// Valid hello and refusal fixtures; each test below changes one value at a time.
+// Valid hello, refusal and envelope fixtures; each test below changes one value at a time.
 const (
-	validSignerHello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {} release_version: "0.10.0"`
-	validHubHello    = `hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" hub_release_version: "0.10.0"`
-	validSupport     = ` support: {state: SUPPORT_STATE_SUPPORTED latest_release: "0.10.0"}`
-	validRefusal     = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "release.unsupported" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
+	validRelayEnvelope = `header_canonical: "opaque" encapsulation: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" ciphertext: "cccccccccccccccc" sender_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" message_id: "1234567890123456" account_id: "1234567890123456" account_manifest_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" attempt_id: "1234567890123456" sender_signer_id: "1234567890123456" recipient_signer_id: "1234567890123456"`
+	validSignerHello   = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {} release_version: "0.10.0"`
+	validHubHello      = `hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" hub_release_version: "0.10.0"`
+	validSupport       = ` support: {state: SUPPORT_STATE_SUPPORTED latest_release: "0.10.0"}`
+	validRefusal       = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "release.unsupported" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
 )
 
 func TestHellosCarryReleaseCapabilitiesAndSupportStatus(t *testing.T) {
@@ -483,10 +484,12 @@ func TestProtocolVersionIsNotPinnedBySchema(t *testing.T) {
 	for _, version := range []string{"2", "3"} {
 		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: "+version, true)
 		validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: "+version, true)
+		validateText(t, v, "RelayEnvelope", validRelayEnvelope+" protocol_version: "+version, true)
 	}
 	for _, unset := range []string{"", " protocol_version: 0"} {
 		validateText(t, v, "SignerHello", validSignerHello+unset, false)
 		validateText(t, v, "HubHello", validHubHello+validSupport+unset, false)
+		validateText(t, v, "RelayEnvelope", validRelayEnvelope+unset, false)
 	}
 }
 

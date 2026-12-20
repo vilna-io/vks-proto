@@ -32,6 +32,8 @@ The format follows Keep a Changelog.
 
 - `protocol_version` in `SignerHello` and `HubHello` must be greater than 0. The schema no
   longer pins it to 1; each receiver decides which protocol versions it supports.
+- `RelayEnvelope.protocol_version` must be greater than 0. It was pinned to 1, which
+  rejected every protocol 2 envelope; each receiver decides which versions it supports.
 - Reading rules. `SignerFrame.payload` and `HubFrame.payload` no longer require a case,
   and `SignerBundleResult.outcome` no longer requires one. A frame with an unrecognised
   case decodes with an empty payload and passes validation. The receiver answers it with

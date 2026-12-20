@@ -205,15 +205,15 @@
     "file": "RelayEnvelope.protocol_version.zero.textproto",
     "valid": false,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": "uint64.gt"
   },
   {
-    "name": "RelayEnvelope.protocol_version.incorrect",
+    "name": "RelayEnvelope.protocol_version.v2",
     "message": "RelayEnvelope",
-    "file": "RelayEnvelope.protocol_version.incorrect.textproto",
-    "valid": false,
+    "file": "RelayEnvelope.protocol_version.v2.textproto",
+    "valid": true,
     "field": "protocol_version",
-    "rule": "uint64.const"
+    "rule": ""
   },
   {
     "name": "RelayEnvelope.protocol_version.v1",
