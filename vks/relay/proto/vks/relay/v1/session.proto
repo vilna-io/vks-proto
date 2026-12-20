@@ -151,6 +151,8 @@ message SupportStatus {
   SupportState state = 1;
   // The newest release the Hub's policy knows, or the signer's own release when that is
   // newer, as MAJOR.MINOR.PATCH. It is never older than the release the signer announced.
+  // A release on a line newer than every line the policy lists is accepted as supported,
+  // and this is then the signer's own release.
   string latest_release = 2 [(buf.validate.field) = {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
@@ -159,9 +161,11 @@ message SupportStatus {
   int64 supported_until_unix_ms = 3;
   // Set when the Hub asks the signer to update.
   bool update_required = 4;
-  // Machine-readable reason. Today it is empty unless update_required is set, and then it
-  // is patch_required. The hub may send other values later. A signer displays any
-  // non-empty reason it receives, as is, without depending on update_required.
+  // Machine-readable reason. It is empty unless update_required is set, and then it is
+  // patch_required: a mandatory patch is announced and not yet enforced, and
+  // supported_until_unix_ms is the moment it becomes enforced, or the line's end of
+  // support if that comes first. The hub may send other values later. A signer displays
+  // any non-empty reason it receives, as is, without depending on update_required.
   string reason = 5 [(buf.validate.field).string.max_bytes = 64];
   // Human-readable explanation for operators.
   string detail = 6 [(buf.validate.field).string.max_bytes = 256];
@@ -185,15 +189,18 @@ export message UpdateRequired {
     bytes: {len: 32}
   }];
   // The minimum release this signer has to run to be served, as MAJOR.MINOR.PATCH. It is
-  // normally on the signer's own minor line or a newer one. When the signer runs a line
-  // newer than any the Hub knows, it is the minimum release of the newest line the Hub
-  // serves. It is never 0.0.0.
+  // always on the signer's own minor line or a newer one. It is never 0.0.0.
   string minimum_release = 4 [(buf.validate.field) = {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
   }];
-  // Machine-readable reason: line_expired or line_unknown. The set may grow; a reader
-  // displays a value it does not know as is.
+  // Machine-readable reason, one of:
+  //   line_expired: the signer's minor line is past its end of support.
+  //   line_unknown: the Hub's policy does not list the signer's minor line, and the line
+  //     is older than the newest listed line.
+  //   patch_required: the line is supported, but the signer's patch is below a mandatory
+  //     patch whose enforcement time has passed.
+  // The set may grow; a reader displays a value it does not know as is.
   string reason = 5 [(buf.validate.field) = {
     required: true
     string: {

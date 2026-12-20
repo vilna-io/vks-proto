@@ -28,16 +28,21 @@ previous contract cannot complete a handshake with a peer built from this one.
   release and a `SupportStatus` for the signer's release, with `SupportState`
   (`SUPPORTED`, `UPDATE_AVAILABLE`; unspecified is never sent), the latest known
   release (never older than the signer's), the end of support (0 means no deadline), an
-  update-required flag, and a machine-readable reason and detail. Today the reason is
-  empty unless an update is required, and then it is `patch_required`; the hub may send
-  other values later.
+  update-required flag, and a machine-readable reason and detail. The reason is empty
+  unless an update is required, and then it is `patch_required`: a mandatory patch is
+  announced and not yet enforced, and the end of support is the moment it becomes
+  enforced (or the line's end of support if that comes first). The hub may send other
+  values later. A release on a line newer than every line in the hub's policy is
+  accepted as supported, and the latest release is then the signer's own.
 - `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
   instead of `HubHello` when it does not serve the signer's release. It
   carries the hello nonce, the minimum release this signer has to run to be served, a
-  reason (`line_expired`, `line_unknown`) and an identity signature. The minimum
-  release is normally on the signer's own minor line or a newer one; for a signer on a
-  line newer than any the hub knows, it is the minimum release of the newest line the
-  hub serves. It is never `0.0.0`. Reason values may grow.
+  reason and an identity signature. The reason is `line_expired` (the minor line is past
+  its end of support), `line_unknown` (the policy does not list the minor line and it is
+  older than the newest listed line) or `patch_required` (the line is supported, but the
+  patch is below a mandatory patch whose enforcement time has passed). The minimum
+  release is always on the signer's own minor line or a newer one, and is never
+  `0.0.0`. Reason values may grow.
 - `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer, after the hello exchange
   completes, to a frame the receiver does not recognise. Before that, such a frame ends
   the attempt.

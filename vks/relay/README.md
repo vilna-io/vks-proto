@@ -34,15 +34,21 @@ The Hub validates the signer against its catalogue, its own Hub identity, the pr
 The hub answers with one of two frames. `HubHello` carries `hub_release_version` and `support`, a `SupportStatus` for the signer's release:
 
 - `state` is `SUPPORTED` or `UPDATE_AVAILABLE`. `SUPPORT_STATE_UNSPECIFIED` is never sent.
-- `latest_release` is the newest release the hub's policy knows, or the signer's own release when that is newer. It is never older than the release the signer announced.
+- `latest_release` is the newest release the hub's policy knows, or the signer's own release when that is newer. It is never older than the release the signer announced. A release on a line newer than every line the policy lists is accepted as supported, and `latest_release` is then the signer's own release.
 - `supported_until_unix_ms` is the end of support for the signer's release. 0 means no deadline.
 - `update_required` is set when the hub asks the signer to update.
-- `reason` is machine-readable. Today it is empty unless `update_required` is set, and then it is `patch_required`. A release whose line only has an end-of-support date carries the date and `detail`, and no reason. The hub may send other values later. A signer displays any non-empty reason it receives without depending on `update_required`.
+- `reason` is machine-readable. It is empty unless `update_required` is set, and then it is `patch_required`: a mandatory patch is announced and not yet enforced. `supported_until_unix_ms` is the moment it becomes enforced, or the line's end of support if that comes first. A release whose line only has an end-of-support date carries the date and `detail`, and no reason. The hub may send other values later. A signer displays any non-empty reason it receives without depending on `update_required`.
 - `detail` is a human-readable explanation for operators.
 
 `HubHello` binds the intended `signer_id`, `hub_id`, protocol version, timestamp, and `nonce` equal byte-for-byte to the signer's challenge, signed over canonical `HubHelloBody`. The signer rejects a different nonce, identities inconsistent with its pinned pairing, or a timestamp outside the skew window. The signer reads `support` as information for its operator. Replay resistance depends on the durable increasing generation, single-use signer-issued challenge, and signed timestamps checked against the fixed window.
 
-The hub may instead send a signed `UpdateRequired` when it does not serve the signer's release. `UpdateRequired` replaces `HubHello` and the hub then closes the stream. It carries the nonce of the refused hello, `minimum_release`, a reason and detail. `minimum_release` is the minimum release this signer has to run to be served. It is normally on the signer's own minor line or a newer one. When the signer runs a line newer than any the hub knows, it is the minimum release of the newest line the hub serves. It is never `0.0.0`. The reason is `line_expired` or `line_unknown`.
+The hub may instead send a signed `UpdateRequired` when it does not serve the signer's release. `UpdateRequired` replaces `HubHello` and the hub then closes the stream. It carries the nonce of the refused hello, `minimum_release`, a reason and detail. `minimum_release` is the minimum release this signer has to run to be served. It is always on the signer's own minor line or a newer one, and it is never `0.0.0`. `reason` is one of:
+
+- `line_expired`: the signer's minor line is past its end of support.
+- `line_unknown`: the hub's policy does not list the signer's minor line, and the line is older than the newest listed line.
+- `patch_required`: the line is supported, but the signer's patch is below a mandatory patch whose enforcement time has passed.
+
+The set may grow.
 
 Before it acts on a refusal, the signer verifies its identity signature with the hub identity key it enrolled with. It checks that `hello_nonce` equals the nonce it sent, and that `signer_id` and `hub_id` are its own pairing. An unverified refusal is not evidence that the hub refuses the signer. The signer shows a verified refusal to its operator as "update required" and does not treat it as an unavailable hub.
 
