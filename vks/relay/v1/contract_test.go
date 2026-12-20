@@ -339,7 +339,7 @@ func TestHeartbeatIsBoundToTheCurrentSignerSession(t *testing.T) {
 	})
 }
 
-func TestCandidateContainsExactlySevenConcernSchemasAndNoForbiddenSurface(t *testing.T) {
+func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *testing.T) {
 	t.Parallel()
 
 	wantFiles := []string{
@@ -349,6 +349,7 @@ func TestCandidateContainsExactlySevenConcernSchemasAndNoForbiddenSurface(t *tes
 		"vks/relay/v1/signer_catalogue.proto",
 		"vks/relay/v1/signer_enrollment_service.proto",
 		"vks/relay/v1/signer_relay_service.proto",
+		"vks/relay/v1/signer_support_service.proto",
 		"vks/relay/v1/stream.proto",
 	}
 	var gotFiles []string

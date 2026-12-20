@@ -1,0 +1,33 @@
+edition = "2024";
+
+package vks.relay.v1;
+
+import "buf/validate/validate.proto";
+
+option features.default_symbol_visibility = STRICT;
+
+// SignerSupportService publishes the hub's signed support policy on the same TLS
+// listener as Connect. It takes no credentials and returns the same bytes to every caller.
+service SignerSupportService {
+  rpc GetSupportPolicy(GetSupportPolicyRequest) returns (GetSupportPolicyResponse);
+}
+
+// GetSupportPolicyRequest is empty: the policy does not depend on the caller.
+message GetSupportPolicyRequest {}
+
+// GetSupportPolicyResponse carries the policy as opaque bytes. Receivers verify
+// the signature against the pinned hub identity key before they read the policy.
+message GetSupportPolicyResponse {
+  // Canonical support policy bytes, signed by the hub identity key.
+  bytes policy = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      min_len: 1
+      max_len: 65536
+    }
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
