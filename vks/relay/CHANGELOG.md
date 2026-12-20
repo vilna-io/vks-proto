@@ -6,7 +6,40 @@ The format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- `SignerHello.release_version` (13) and `SignerHello.capabilities` (14): the signer
+  announces its release as `MAJOR.MINOR.PATCH` and the optional behaviours its build
+  implements. A capability is a lowercase dotted name ending in `.vN`, at most 64 bytes;
+  at most 64 are allowed and they must be unique. A reader keeps well-formed names it
+  does not know.
+- `HubHello.hub_release_version` (10) and `HubHello.support` (11): the hub announces its
+  release and a `SupportStatus` for the signer's release, with `SupportState`
+  (`SUPPORTED`, `UPDATE_AVAILABLE`), the latest known release, the end of support, an
+  update-required flag, and a machine-readable reason and detail.
+- `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
+  instead of `HubHello` when it does not serve the signer's release or protocol. It
+  carries the hello nonce, the oldest release the hub serves, a reason and an identity
+  signature.
+- `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer to a frame the receiver does
+  not recognise.
+- `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
+  operation on the same TLS endpoint as `Connect` that returns the hub's support policy
+  as opaque bytes with an identity signature. It takes no credentials.
+
 ### Changed
+
+- `protocol_version` in `SignerHello` and `HubHello` must be greater than 0. The schema no
+  longer pins it to 1; each receiver decides which protocol versions it supports.
+- Reading rules. `SignerFrame.payload` and `HubFrame.payload` no longer require a case,
+  and `SignerBundleResult.outcome` no longer requires one. A frame with an unrecognised
+  case decodes with an empty payload and passes validation. The receiver answers it with
+  `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` and keeps the session.
+- Enum fields no longer require defined values: `HubHello.signer_name_status`,
+  `ProtocolError.code` and `SignerBundleResult.error`. A receiver reads an unrecognised
+  value as unknown. Where a value decides whether to sign, unknown means refusing that
+  operation only; the session continues. `ProtocolError.code` and
+  `SignerBundleResult.error` still reject 0.
 
 - Allow an explicit immutable commit compatibility baseline through `BASELINE_REF`;
   retain strict release-tag fallback and fail on unavailable requested baselines.

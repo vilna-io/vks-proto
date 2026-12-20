@@ -106,7 +106,7 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	}
 }
 
-func TestSignedHellosCarryTheSingleProtocolVersionAndIdentityBindings(t *testing.T) {
+func TestSignedHellosCarryProtocolVersionAndIdentityBindings(t *testing.T) {
 	t.Parallel()
 
 	assertFields(t, "SignerHello", map[protoreflect.FieldNumber]fieldContract{
