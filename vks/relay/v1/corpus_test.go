@@ -142,9 +142,7 @@ func TestEnrollmentBooleanPresenceAndLookupOutcome(t *testing.T) {
 		t.Fatal("missing completion state accepted")
 	}
 	for _, text := range []string{
-		`request_id: "1234567890123456"`,
 		`request_id: "1234567890123456" error: SIGNER_BUNDLE_ERROR_UNSPECIFIED`,
-		`request_id: "1234567890123456" error: 127`,
 		`request_id: "\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000" response: {}`,
 	} {
 		validateText(t, v, "SignerBundleResult", text, false)

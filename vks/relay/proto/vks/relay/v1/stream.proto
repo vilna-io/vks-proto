@@ -2,7 +2,6 @@ edition = "2024";
 
 package vks.relay.v1;
 
-import "buf/validate/validate.proto";
 import "vks/relay/v1/control.proto";
 import "vks/relay/v1/mpc_relay.proto";
 import "vks/relay/v1/session.proto";
@@ -10,12 +9,12 @@ import "vks/relay/v1/signer_catalogue.proto";
 
 option features.default_symbol_visibility = STRICT;
 
-// SignerFrame is one signer-to-Hub stream operation.
+// SignerFrame is one signer-to-Hub stream operation. An empty payload is how a case added
+// by a newer signer decodes, so the Hub can answer it instead of closing the stream.
 export message SignerFrame {
   reserved 5;
 
   oneof payload {
-    option (buf.validate.oneof).required = true;
     SignerHello signer_hello = 1;
     Heartbeat heartbeat = 2;
     VaultAcceptance vault_acceptance = 3;
@@ -31,12 +30,12 @@ export message SignerFrame {
   }
 }
 
-// HubFrame is one Hub-to-signer stream operation.
+// HubFrame is one Hub-to-signer stream operation. An empty payload is how a case added
+// by a newer Hub decodes, so the signer can answer it instead of closing the stream.
 export message HubFrame {
   reserved 6, 7, 10;
 
   oneof payload {
-    option (buf.validate.oneof).required = true;
     HubHello hub_hello = 1;
     Heartbeat heartbeat = 2;
     VaultInvitation vault_invitation = 3;
@@ -51,5 +50,6 @@ export message HubFrame {
     AccountClosed account_closed = 15;
     CeremonyAbort ceremony_abort = 16;
     SignerBundleResult signer_bundle_result = 17;
+    UpdateRequired update_required = 18;
   }
 }
