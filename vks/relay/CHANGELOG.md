@@ -18,8 +18,9 @@ The format follows Keep a Changelog.
   (`SUPPORTED`, `UPDATE_AVAILABLE`), the latest known release, the end of support, an
   update-required flag, and a machine-readable reason and detail.
 - `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
-  instead of `HubHello` when it does not serve the signer's release or protocol. It
-  carries the hello nonce, the oldest release the hub serves, a reason and an identity
+  instead of `HubHello` when it does not serve the signer's release. It
+  carries the hello nonce, the minimum release this signer has to run to be served
+  (never older than the signer's own minor line), a reason and an identity
   signature.
 - `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer to a frame the receiver does
   not recognise.
