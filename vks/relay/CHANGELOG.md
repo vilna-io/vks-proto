@@ -21,14 +21,16 @@ previous contract cannot complete a handshake with a peer built from this one.
 - `SignerHello.release_version` (13) and `SignerHello.capabilities` (14): the signer
   announces its release as `MAJOR.MINOR.PATCH` and the optional behaviours its build
   implements. A capability is a lowercase dotted name ending in `.vN`, at most 64 bytes;
-  at most 64 are allowed and they must be unique. A reader keeps well-formed names it
-  does not know.
+  at most 64 are allowed and they must be unique. The list is signed in the order sent,
+  which must be strictly ascending by byte order; the receiver refuses a list that is
+  not. A reader keeps well-formed names it does not know.
 - `HubHello.hub_release_version` (10) and `HubHello.support` (11): the hub announces its
   release and a `SupportStatus` for the signer's release, with `SupportState`
   (`SUPPORTED`, `UPDATE_AVAILABLE`; unspecified is never sent), the latest known
   release (never older than the signer's), the end of support (0 means no deadline), an
-  update-required flag, and a machine-readable reason and detail. The reason is empty
-  unless an update is required, and then it is `patch_required`.
+  update-required flag, and a machine-readable reason and detail. Today the reason is
+  empty unless an update is required, and then it is `patch_required`; the hub may send
+  other values later.
 - `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
   instead of `HubHello` when it does not serve the signer's release. It
   carries the hello nonce, the minimum release this signer has to run to be served, a
@@ -36,8 +38,9 @@ previous contract cannot complete a handshake with a peer built from this one.
   release is normally on the signer's own minor line or a newer one; for a signer on a
   line newer than any the hub knows, it is the minimum release of the newest line the
   hub serves. It is never `0.0.0`. Reason values may grow.
-- `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer to a frame the receiver does
-  not recognise.
+- `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer, after the hello exchange
+  completes, to a frame the receiver does not recognise. Before that, such a frame ends
+  the attempt.
 - `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
   operation on the same TLS endpoint as `Connect` that returns the hub's support policy
   as opaque bytes with an identity signature. It takes no credentials.
@@ -50,8 +53,9 @@ previous contract cannot complete a handshake with a peer built from this one.
   rejected every protocol 2 envelope; each receiver decides which versions it supports.
 - Reading rules. `SignerFrame.payload` and `HubFrame.payload` no longer require a case,
   and `SignerBundleResult.outcome` no longer requires one. A frame with an unrecognised
-  case decodes with an empty payload and passes validation. The receiver answers it with
-  `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` and keeps the session.
+  case decodes with an empty payload and passes validation. After the hello exchange
+  completes, the receiver answers it with `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` and
+  keeps the session; before that, the frame ends the attempt.
 - Enum fields no longer require defined values: `HubHello.signer_name_status`,
   `ProtocolError.code` and `SignerBundleResult.error`. A receiver reads an unrecognised
   value as unknown. Where a value decides whether to sign, unknown means refusing that

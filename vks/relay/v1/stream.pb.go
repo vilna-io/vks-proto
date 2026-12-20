@@ -21,7 +21,8 @@ const (
 )
 
 // SignerFrame is one signer-to-Hub stream operation. An empty payload is how a case added
-// by a newer signer decodes, so the Hub can answer it instead of closing the stream.
+// by a newer signer decodes. After the hello exchange completes, the Hub answers it instead
+// of closing the stream; before that, such a frame ends the attempt.
 type SignerFrame struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Payload isSignerFrame_Payload  `protobuf_oneof:"payload"`
@@ -634,7 +635,8 @@ func (*signerFrame_RelayAccepted) isSignerFrame_Payload() {}
 func (*signerFrame_SignerBundleRequest) isSignerFrame_Payload() {}
 
 // HubFrame is one Hub-to-signer stream operation. An empty payload is how a case added
-// by a newer Hub decodes, so the signer can answer it instead of closing the stream.
+// by a newer Hub decodes. After the hello exchange completes, the signer answers it instead
+// of closing the stream; before that, such a frame ends the attempt.
 type HubFrame struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Payload isHubFrame_Payload     `protobuf_oneof:"payload"`

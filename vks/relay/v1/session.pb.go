@@ -147,7 +147,8 @@ const (
 	// for that intent, and its redelivery produces no further signing work.
 	ProtocolErrorCode_PROTOCOL_ERROR_CODE_INTENT_INVALID ProtocolErrorCode = 12
 	// The receiver does not know the frame it was sent, such as a payload case added by a
-	// newer peer, which decodes as an empty payload.
+	// newer peer, which decodes as an empty payload. Sent only after the hello exchange
+	// completes; before that, such a frame ends the attempt.
 	ProtocolErrorCode_PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE ProtocolErrorCode = 13
 )
 
@@ -716,7 +717,9 @@ type SignerHello_builder struct {
 	BackendDescriptors []*SignerBackendDescriptor
 	// The signer's release as MAJOR.MINOR.PATCH, without a v prefix or suffix.
 	ReleaseVersion *string
-	// Optional behaviours the signer build implements, such as relay.support.v1. A reader
+	// Optional behaviours the signer build implements, such as relay.support.v1. The list is
+	// signed in the order sent, which must be strictly ascending by byte order. The schema
+	// checks only uniqueness; the receiver refuses a list that is not ascending. A reader
 	// keeps well-formed names it does not know. Neither the release nor the capabilities
 	// authorize anything: they only describe the build for compatibility decisions.
 	Capabilities []string
@@ -1375,8 +1378,9 @@ type SupportStatus_builder struct {
 	SupportedUntilUnixMs *int64
 	// Set when the Hub asks the signer to update.
 	UpdateRequired *bool
-	// Machine-readable reason. It is empty unless update_required is set, and then it is
-	// patch_required. The set may grow; a reader displays a value it does not know as is.
+	// Machine-readable reason. Today it is empty unless update_required is set, and then it
+	// is patch_required. The hub may send other values later. A signer displays any
+	// non-empty reason it receives, as is, without depending on update_required.
 	Reason *string
 	// Human-readable explanation for operators.
 	Detail *string

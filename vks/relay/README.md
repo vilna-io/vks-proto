@@ -37,20 +37,20 @@ The hub answers with one of two frames. `HubHello` carries `hub_release_version`
 - `latest_release` is the newest release the hub's policy knows, or the signer's own release when that is newer. It is never older than the release the signer announced.
 - `supported_until_unix_ms` is the end of support for the signer's release. 0 means no deadline.
 - `update_required` is set when the hub asks the signer to update.
-- `reason` is empty unless `update_required` is set, and then it is `patch_required`. A release whose line only has an end-of-support date carries the date and `detail`, and no reason.
+- `reason` is machine-readable. Today it is empty unless `update_required` is set, and then it is `patch_required`. A release whose line only has an end-of-support date carries the date and `detail`, and no reason. The hub may send other values later. A signer displays any non-empty reason it receives without depending on `update_required`.
 - `detail` is a human-readable explanation for operators.
+
+`HubHello` binds the intended `signer_id`, `hub_id`, protocol version, timestamp, and `nonce` equal byte-for-byte to the signer's challenge, signed over canonical `HubHelloBody`. The signer rejects a different nonce, identities inconsistent with its pinned pairing, or a timestamp outside the skew window. The signer reads `support` as information for its operator. Replay resistance depends on the durable increasing generation, single-use signer-issued challenge, and signed timestamps checked against the fixed window.
 
 The hub may instead send a signed `UpdateRequired` when it does not serve the signer's release. `UpdateRequired` replaces `HubHello` and the hub then closes the stream. It carries the nonce of the refused hello, `minimum_release`, a reason and detail. `minimum_release` is the minimum release this signer has to run to be served. It is normally on the signer's own minor line or a newer one. When the signer runs a line newer than any the hub knows, it is the minimum release of the newest line the hub serves. It is never `0.0.0`. The reason is `line_expired` or `line_unknown`.
 
-The `reason` values of `SupportStatus` and `UpdateRequired` may grow. A reader displays a value it does not know as is.
-
 Before it acts on a refusal, the signer verifies its identity signature with the hub identity key it enrolled with. It checks that `hello_nonce` equals the nonce it sent, and that `signer_id` and `hub_id` are its own pairing. An unverified refusal is not evidence that the hub refuses the signer. The signer shows a verified refusal to its operator as "update required" and does not treat it as an unavailable hub.
+
+The `reason` values of `SupportStatus` and `UpdateRequired` may grow. A reader displays a value it does not know as is.
 
 A hello with a protocol version the hub does not speak is not answered with `UpdateRequired`. The hub sends `ProtocolError` with `PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL`.
 
 Until the hello exchange completes, the only frames accepted are `SignerHello` from the signer and `HubHello`, `UpdateRequired` or `ProtocolError` from the hub. Any other frame, including one with no recognised payload, ends the attempt. The `UNSUPPORTED_MESSAGE` answer applies only after the handshake. `UpdateRequired` is valid only as the answer to a hello. It stays the permanent form of a release refusal, because an older signer cannot decode a successor.
-
-`HubHello` binds the intended `signer_id`, `hub_id`, protocol version, timestamp, and `nonce` equal byte-for-byte to the signer's challenge, signed over canonical `HubHelloBody`. The signer rejects a different nonce, identities inconsistent with its pinned pairing, or a timestamp outside the skew window. The signer reads `support` as information for its operator. Replay resistance depends on the durable increasing generation, single-use signer-issued challenge, and signed timestamps checked against the fixed window.
 
 ## Version, capabilities and support data
 
@@ -63,9 +63,9 @@ A reader keeps well-formed capability names and release strings it has never see
 The schema only grows. Fields, frame cases, enum values and operations are added; existing numbers are not reused or repurposed. A reader therefore keeps what it does not know:
 
 - After the handshake, a frame whose payload case the receiver does not recognise decodes with an empty payload and passes validation. The receiver answers `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` and keeps the session. It does not close the stream or treat the frame as a protocol violation.
-- A receiver never answers a `ProtocolError` with a `ProtocolError`. It logs a `ProtocolError` code it does not know and keeps the session.
+- A receiver never answers a `ProtocolError` with a `ProtocolError`. After the handshake, it logs a `ProtocolError` code it does not know and keeps the session. A `ProtocolError` received before the hello exchange completes ends the attempt, whatever its code.
 - An enum value the receiver does not recognise is read as unknown. This covers `SupportState`, `SignerNameStatus`, `ProtocolErrorCode` and `SignerBundleError`. Where a value decides whether to sign, unknown means refusing that operation only. The session continues.
-- Unknown fields are preserved by the Protobuf runtime. Machine-readable `reason` strings may carry values the receiver does not know.
+- Unknown fields are preserved by the Protobuf runtime.
 - `ProtocolError.code` and `SignerBundleResult.error` still reject 0 (unspecified).
 - `SignerBundleResult.outcome` may be empty. An empty outcome means the lookup failed in a way this reader does not know. The signer treats the request as failed and may request again.
 - A field may be added additively only outside a signed body. A new signed field changes the body layout, which an older peer cannot verify, so it needs a new `protocol_version`.

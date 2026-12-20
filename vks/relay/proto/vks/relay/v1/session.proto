@@ -63,7 +63,9 @@ export message SignerHello {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
   }];
-  // Optional behaviours the signer build implements, such as relay.support.v1. A reader
+  // Optional behaviours the signer build implements, such as relay.support.v1. The list is
+  // signed in the order sent, which must be strictly ascending by byte order. The schema
+  // checks only uniqueness; the receiver refuses a list that is not ascending. A reader
   // keeps well-formed names it does not know. Neither the release nor the capabilities
   // authorize anything: they only describe the build for compatibility decisions.
   repeated string capabilities = 14 [(buf.validate.field) = {
@@ -157,8 +159,9 @@ message SupportStatus {
   int64 supported_until_unix_ms = 3;
   // Set when the Hub asks the signer to update.
   bool update_required = 4;
-  // Machine-readable reason. It is empty unless update_required is set, and then it is
-  // patch_required. The set may grow; a reader displays a value it does not know as is.
+  // Machine-readable reason. Today it is empty unless update_required is set, and then it
+  // is patch_required. The hub may send other values later. A signer displays any
+  // non-empty reason it receives, as is, without depending on update_required.
   string reason = 5 [(buf.validate.field).string.max_bytes = 64];
   // Human-readable explanation for operators.
   string detail = 6 [(buf.validate.field).string.max_bytes = 256];
@@ -247,7 +250,8 @@ enum ProtocolErrorCode {
   // for that intent, and its redelivery produces no further signing work.
   PROTOCOL_ERROR_CODE_INTENT_INVALID = 12;
   // The receiver does not know the frame it was sent, such as a payload case added by a
-  // newer peer, which decodes as an empty payload.
+  // newer peer, which decodes as an empty payload. Sent only after the hello exchange
+  // completes; before that, such a frame ends the attempt.
   PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE = 13;
 }
 

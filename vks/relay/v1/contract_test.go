@@ -405,7 +405,7 @@ const (
 	validSignerHello   = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {} release_version: "0.10.0"`
 	validHubHello      = `hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" hub_release_version: "0.10.0"`
 	validSupport       = ` support: {state: SUPPORT_STATE_SUPPORTED latest_release: "0.10.0"}`
-	validRefusal       = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "release.unsupported" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
+	validRefusal       = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "line_expired" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
 )
 
 func TestHellosCarryReleaseCapabilitiesAndSupportStatus(t *testing.T) {
@@ -528,8 +528,8 @@ func TestUpdateRequiredShape(t *testing.T) {
 	for _, invalid := range []struct{ from, to string }{
 		{`hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"`, `hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"`},
 		{`identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`, `identity_signature: "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`},
-		{`reason: "release.unsupported"`, `reason: ""`},
-		{`reason: "release.unsupported"`, `reason: "` + strings.Repeat("r", 65) + `"`},
+		{`reason: "line_expired"`, `reason: ""`},
+		{`reason: "line_expired"`, `reason: "` + strings.Repeat("r", 65) + `"`},
 		{`hub_id: "1234567890123456"`, `hub_id: "123456789012345"`},
 		{`signer_id: "1234567890123456"`, ``},
 		{`sent_at_unix_ms: 1`, `sent_at_unix_ms: 1 detail: "` + strings.Repeat("d", 257) + `"`},
