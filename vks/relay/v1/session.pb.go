@@ -74,6 +74,7 @@ func (x SignerNameStatus) Number() protoreflect.EnumNumber {
 type SupportState int32
 
 const (
+	// Never sent.
 	SupportState_SUPPORT_STATE_UNSPECIFIED SupportState = 0
 	SupportState_SUPPORT_STATE_SUPPORTED   SupportState = 1
 	// The release is still served, and a newer one is available.
@@ -1367,13 +1368,15 @@ type SupportStatus_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	State *SupportState
-	// The newest release the Hub's policy knows, as MAJOR.MINOR.PATCH.
+	// The newest release the Hub's policy knows, or the signer's own release when that is
+	// newer, as MAJOR.MINOR.PATCH. It is never older than the release the signer announced.
 	LatestRelease *string
-	// When support for the signer's release ends.
+	// When support for the signer's release ends. 0 means no deadline.
 	SupportedUntilUnixMs *int64
 	// Set when the Hub asks the signer to update.
 	UpdateRequired *bool
-	// Machine-readable reason; readers keep values they do not know.
+	// Machine-readable reason. It is empty unless update_required is set, and then it is
+	// patch_required. The set may grow; a reader displays a value it does not know as is.
 	Reason *string
 	// Human-readable explanation for operators.
 	Detail *string
@@ -1410,9 +1413,9 @@ func (b0 SupportStatus_builder) Build() *SupportStatus {
 	return m0
 }
 
-// UpdateRequired is the Hub's signed refusal of a signer hello whose release or protocol it
-// does not serve. The identity signature covers a canonical body that includes the hello
-// nonce, which binds the refusal to one connection attempt.
+// UpdateRequired is the Hub's signed refusal of a signer hello whose release it does not
+// serve. The identity signature covers a canonical body that includes the hello nonce,
+// which binds the refusal to one connection attempt.
 type UpdateRequired struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_HubId             []byte                 `protobuf:"bytes,1,opt,name=hub_id,json=hubId"`
@@ -1674,9 +1677,13 @@ type UpdateRequired_builder struct {
 	SignerId []byte
 	// The nonce of the refused hello.
 	HelloNonce []byte
-	// The oldest release the Hub serves, as MAJOR.MINOR.PATCH.
+	// The minimum release this signer has to run to be served, as MAJOR.MINOR.PATCH. It is
+	// normally on the signer's own minor line or a newer one. When the signer runs a line
+	// newer than any the Hub knows, it is the minimum release of the newest line the Hub
+	// serves. It is never 0.0.0.
 	MinimumRelease *string
-	// Machine-readable reason; readers keep values they do not know.
+	// Machine-readable reason: line_expired or line_unknown. The set may grow; a reader
+	// displays a value it does not know as is.
 	Reason *string
 	// Human-readable explanation for operators.
 	Detail            *string

@@ -22,7 +22,7 @@ mise run check
 
 Set `BASELINE_REF` to a full, lowercase commit SHA to compare against another locally available commit. A missing requested commit is an error. `release:check` validates release metadata separately; it does not replace the breaking-change check. No local task publishes or creates tags.
 
-Preserve field numbers, reserved fields, validation constraints, authentication requirements, and canonical byte representations. Change authored schemas and regenerate rather than editing bindings. Contract tests include validation boundary fixtures and structural/authentication constraints. See [cryptographic requirements](docs/reference/cryptographic-requirements.md).
+Preserve field numbers, reserved fields, validation constraints, authentication requirements, and canonical byte representations. Validation constraints on existing fields are only relaxed, never tightened. Change authored schemas and regenerate rather than editing bindings. Contract tests include validation boundary fixtures and structural/authentication constraints. See [cryptographic requirements](docs/reference/cryptographic-requirements.md).
 
 ## Release qualification
 

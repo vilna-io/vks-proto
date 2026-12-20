@@ -136,6 +136,7 @@ export message HubHello {
 // SupportState is the Hub's verdict on a connected signer's release. Readers keep values
 // they do not know.
 enum SupportState {
+  // Never sent.
   SUPPORT_STATE_UNSPECIFIED = 0;
   SUPPORT_STATE_SUPPORTED = 1;
   // The release is still served, and a newer one is available.
@@ -146,24 +147,26 @@ enum SupportState {
 // It is a compatibility notice, not authorization.
 message SupportStatus {
   SupportState state = 1;
-  // The newest release the Hub's policy knows, as MAJOR.MINOR.PATCH.
+  // The newest release the Hub's policy knows, or the signer's own release when that is
+  // newer, as MAJOR.MINOR.PATCH. It is never older than the release the signer announced.
   string latest_release = 2 [(buf.validate.field) = {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
   }];
-  // When support for the signer's release ends.
+  // When support for the signer's release ends. 0 means no deadline.
   int64 supported_until_unix_ms = 3;
   // Set when the Hub asks the signer to update.
   bool update_required = 4;
-  // Machine-readable reason; readers keep values they do not know.
+  // Machine-readable reason. It is empty unless update_required is set, and then it is
+  // patch_required. The set may grow; a reader displays a value it does not know as is.
   string reason = 5 [(buf.validate.field).string.max_bytes = 64];
   // Human-readable explanation for operators.
   string detail = 6 [(buf.validate.field).string.max_bytes = 256];
 }
 
-// UpdateRequired is the Hub's signed refusal of a signer hello whose release or protocol it
-// does not serve. The identity signature covers a canonical body that includes the hello
-// nonce, which binds the refusal to one connection attempt.
+// UpdateRequired is the Hub's signed refusal of a signer hello whose release it does not
+// serve. The identity signature covers a canonical body that includes the hello nonce,
+// which binds the refusal to one connection attempt.
 export message UpdateRequired {
   bytes hub_id = 1 [(buf.validate.field) = {
     required: true
@@ -178,12 +181,16 @@ export message UpdateRequired {
     required: true
     bytes: {len: 32}
   }];
-  // The oldest release the Hub serves, as MAJOR.MINOR.PATCH.
+  // The minimum release this signer has to run to be served, as MAJOR.MINOR.PATCH. It is
+  // normally on the signer's own minor line or a newer one. When the signer runs a line
+  // newer than any the Hub knows, it is the minimum release of the newest line the Hub
+  // serves. It is never 0.0.0.
   string minimum_release = 4 [(buf.validate.field) = {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
   }];
-  // Machine-readable reason; readers keep values they do not know.
+  // Machine-readable reason: line_expired or line_unknown. The set may grow; a reader
+  // displays a value it does not know as is.
   string reason = 5 [(buf.validate.field) = {
     required: true
     string: {

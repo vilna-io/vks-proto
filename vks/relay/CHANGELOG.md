@@ -6,6 +6,16 @@ The format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Breaking
+
+Deployment ordering: the hub and signers upgrade together. A peer built from the
+previous contract cannot complete a handshake with a peer built from this one.
+
+- The relay protocol moves to version 2.
+- New required hello fields: `SignerHello.release_version`, `HubHello.hub_release_version`
+  and `HubHello.support`. The signed hello bodies include them.
+- `RelayEnvelope.protocol_version` accepts any value greater than 0 instead of only 1.
+
 ### Added
 
 - `SignerHello.release_version` (13) and `SignerHello.capabilities` (14): the signer
@@ -15,13 +25,17 @@ The format follows Keep a Changelog.
   does not know.
 - `HubHello.hub_release_version` (10) and `HubHello.support` (11): the hub announces its
   release and a `SupportStatus` for the signer's release, with `SupportState`
-  (`SUPPORTED`, `UPDATE_AVAILABLE`), the latest known release, the end of support, an
-  update-required flag, and a machine-readable reason and detail.
+  (`SUPPORTED`, `UPDATE_AVAILABLE`; unspecified is never sent), the latest known
+  release (never older than the signer's), the end of support (0 means no deadline), an
+  update-required flag, and a machine-readable reason and detail. The reason is empty
+  unless an update is required, and then it is `patch_required`.
 - `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
   instead of `HubHello` when it does not serve the signer's release. It
-  carries the hello nonce, the minimum release this signer has to run to be served
-  (never older than the signer's own minor line), a reason and an identity
-  signature.
+  carries the hello nonce, the minimum release this signer has to run to be served, a
+  reason (`line_expired`, `line_unknown`) and an identity signature. The minimum
+  release is normally on the signer's own minor line or a newer one; for a signer on a
+  line newer than any the hub knows, it is the minimum release of the newest line the
+  hub serves. It is never `0.0.0`. Reason values may grow.
 - `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer to a frame the receiver does
   not recognise.
 - `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
