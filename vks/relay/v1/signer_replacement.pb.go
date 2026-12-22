@@ -1067,7 +1067,10 @@ func (b0 VaultLineageRequest_builder) Build() *VaultLineageRequest {
 
 // VaultLineage carries every version of one vault, depth 0 first, always complete. The Hub
 // sends it to a new participant before a proposal, on request and on connect. The receiver
-// verifies the whole chain itself and anchors its first version.
+// verifies the whole chain itself. It also checks that the first version matches a version
+// or vault hash it already trusts, and that the last version is the current one it
+// expects: every prefix of a genuine lineage verifies too, so a sender can leave out the
+// newest versions.
 type VaultLineage struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
