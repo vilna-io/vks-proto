@@ -381,3 +381,160 @@ func TestBackupRoundStartCertificateIsOptional(t *testing.T) {
 	validateText(t, v, "BackupRoundStart", start+` account_certificate: {certificate_canonical: "opaque"}`, true)
 	validateText(t, v, "BackupRoundStart", start+` account_certificate: {}`, false)
 }
+
+func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
+	t.Parallel()
+
+	assertFields(t, "KeyAttestation", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "ShareRestoreRequest", map[protoreflect.FieldNumber]fieldContract{
+		1: {"account_id", protoreflect.BytesKind, false},
+		2: {"attempt_id", protoreflect.BytesKind, false},
+		3: {"manifest_canonical", protoreflect.BytesKind, false},
+		4: {"seat", protoreflect.StringKind, false},
+		5: {"backup_hash", protoreflect.BytesKind, false},
+		6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
+		7: {"include_backup", protoreflect.BoolKind, false},
+		8: {"account_certificate", protoreflect.MessageKind, false},
+	})
+	assertFields(t, "ShareRestorePart", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+		3: {"backup", protoreflect.MessageKind, false},
+	})
+	assertFields(t, "ShareRestoreBundle", map[protoreflect.FieldNumber]fieldContract{
+		1: {"account_id", protoreflect.BytesKind, false},
+		2: {"attempt_id", protoreflect.BytesKind, false},
+		3: {"manifest_canonical", protoreflect.BytesKind, false},
+		4: {"account_certificate", protoreflect.MessageKind, false},
+		5: {"backup", protoreflect.MessageKind, false},
+		6: {"parts", protoreflect.MessageKind, true},
+		7: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
+	})
+	assertFields(t, "ShareRestoreAttestation", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+	})
+
+	for _, ref := range []struct {
+		message, field, target string
+	}{
+		{"ShareRestoreRequest", "account_certificate", "AccountCertificate"},
+		{"ShareRestorePart", "backup", "ShareBackup"},
+		{"ShareRestoreBundle", "account_certificate", "AccountCertificate"},
+		{"ShareRestoreBundle", "backup", "ShareBackup"},
+		{"ShareRestoreBundle", "parts", "ShareRestorePart"},
+	} {
+		field := messageDescriptor(t, protoreflect.Name(ref.message)).Fields().ByName(protoreflect.Name(ref.field))
+		if got := field.Message().FullName(); got != packageName+"."+protoreflect.FullName(ref.target) {
+			t.Errorf("%s.%s target = %s, want %s", ref.message, ref.field, got, ref.target)
+		}
+	}
+}
+
+func TestRestoreCollectionBounds(t *testing.T) {
+	t.Parallel()
+
+	assertMessageListBounds(t, structuralValidator(t), "ShareRestoreBundle", "parts", 1, 4)
+}
+
+// Valid restore frame parts; each test below changes one value at a time.
+const (
+	validBackup      = `{canonical: "opaque" identity_signature: ` + validSig + `}`
+	validCertificate = `{certificate_canonical: "opaque"}`
+	restoreRequest   = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
+		` backup_hash: ` + validHash
+	restoreBundle = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
+		` parts: ` + validBackup
+)
+
+func TestShareRestoreRequestRefusesABadSeat(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	request := func(seat string) string {
+		return restoreRequest + ` attempt_deadline_unix_ms: 1` + seat
+	}
+	validateText(t, v, "ShareRestoreRequest", request(` seat: `+validSeat), true)
+	validateText(t, v, "ShareRestoreRequest", request(` seat: "urn:vks:signer:12345678-1234-1234-1234-123456789abc"`), true)
+	validateText(t, v, "ShareRestoreRequest", request(""), false)
+	for _, seat := range []string{
+		`""`,
+		`"party1"`,
+		`"urn:vks:seat:12345678-1234-1234-1234-123456789ABC"`,
+		`"urn:vks:other:12345678-1234-1234-1234-123456789abc"`,
+	} {
+		validateText(t, v, "ShareRestoreRequest", request(` seat: `+seat), false)
+	}
+}
+
+func TestAccountManifestBaseKeyEpochIsBelowKeyEpoch(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const manifest = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"`
+	for _, tc := range []struct {
+		epochs string
+		valid  bool
+	}{
+		{` key_epoch: 0 base_key_epoch: 0`, true},
+		{` key_epoch: 0 base_key_epoch: 1`, false},
+		{` key_epoch: 3 base_key_epoch: 2`, true},
+		{` key_epoch: 3 base_key_epoch: 3`, false},
+		{` key_epoch: 3 base_key_epoch: 4`, false},
+		{` key_epoch: 1`, true},
+	} {
+		validateText(t, v, "AccountManifest", manifest+tc.epochs, tc.valid)
+	}
+}
+
+func TestRestoreDeadlinesArePositive(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	for _, tc := range []struct{ message, text string }{
+		{"ShareRestoreRequest", restoreRequest + ` seat: ` + validSeat},
+		{"ShareRestoreBundle", restoreBundle + ` account_certificate: ` + validCertificate + ` backup: ` + validBackup},
+	} {
+		validateText(t, v, tc.message, tc.text+` attempt_deadline_unix_ms: 1`, true)
+		validateText(t, v, tc.message, tc.text+` attempt_deadline_unix_ms: 0`, false)
+		validateText(t, v, tc.message, tc.text+` attempt_deadline_unix_ms: -1`, false)
+		validateText(t, v, tc.message, tc.text, false)
+	}
+}
+
+// The request's certificate and a part's backup are optional; when present they are
+// validated like any other.
+func TestRestoreOptionalMessagesAreValidatedWhenPresent(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	request := restoreRequest + ` seat: ` + validSeat + ` attempt_deadline_unix_ms: 1`
+	validateText(t, v, "ShareRestoreRequest", request, true)
+	validateText(t, v, "ShareRestoreRequest", request+` account_certificate: `+validCertificate, true)
+	validateText(t, v, "ShareRestoreRequest", request+` account_certificate: {}`, false)
+
+	part := `canonical: "opaque" identity_signature: ` + validSig
+	validateText(t, v, "ShareRestorePart", part, true)
+	validateText(t, v, "ShareRestorePart", part+` backup: `+validBackup, true)
+	validateText(t, v, "ShareRestorePart", part+` backup: {}`, false)
+}
+
+// The bundle's certificate and backup are required and validated like any other.
+func TestShareRestoreBundleNeedsCertificateAndBackup(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	bundle := restoreBundle + ` attempt_deadline_unix_ms: 1`
+	certificate := ` account_certificate: ` + validCertificate
+	backup := ` backup: ` + validBackup
+	validateText(t, v, "ShareRestoreBundle", bundle+certificate+backup, true)
+	validateText(t, v, "ShareRestoreBundle", bundle+backup, false)
+	validateText(t, v, "ShareRestoreBundle", bundle+certificate, false)
+	validateText(t, v, "ShareRestoreBundle", bundle+` account_certificate: {}`+backup, false)
+	validateText(t, v, "ShareRestoreBundle", bundle+certificate+` backup: {}`, false)
+	// A part inside the bundle is validated like any other.
+	validateText(t, v, "ShareRestoreBundle", bundle+certificate+backup+` parts: {canonical: "opaque"}`, false)
+}

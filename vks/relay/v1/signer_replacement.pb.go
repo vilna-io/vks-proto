@@ -2766,6 +2766,928 @@ func (b0 OwnDecisions_builder) Build() *OwnDecisions {
 	return m0
 }
 
+// KeyAttestation carries an exact signed canonical core KeyAttestation artifact: a seat
+// holder's statement about the account key it holds a share of, with the public part of
+// its share and how it obtained the share. Receivers check the identity key inside against
+// the identity fingerprint the vault version records for that signer before they verify
+// the signature.
+type KeyAttestation struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *KeyAttestation) Reset() {
+	*x = KeyAttestation{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeyAttestation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeyAttestation) ProtoMessage() {}
+
+func (x *KeyAttestation) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *KeyAttestation) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *KeyAttestation) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *KeyAttestation) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *KeyAttestation) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *KeyAttestation) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *KeyAttestation) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *KeyAttestation) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *KeyAttestation) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type KeyAttestation_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 KeyAttestation_builder) Build() *KeyAttestation {
+	m0 := &KeyAttestation{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
+// ShareRestoreRequest asks a seat holder for its part in restoring the share of another
+// seat, the one named here, for that seat's new holder. manifest_canonical is the exact
+// canonical core AccountManifest of the account's new state. backup_hash selects one of
+// the share backup copies the signer holds for the seat; with include_backup the signer
+// also returns that copy. The account certificate is present for a signer that does not
+// hold the account's state; the receiver verifies it itself. The receiver seals its part
+// only to the encryption key its own current vault version records for the seat's holder,
+// never to a key this request implies, and answers with a ShareRestorePart: its part or
+// its refusal.
+type ShareRestoreRequest struct {
+	state                            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_AttemptId             []byte                 `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId"`
+	xxx_hidden_ManifestCanonical     []byte                 `protobuf:"bytes,3,opt,name=manifest_canonical,json=manifestCanonical"`
+	xxx_hidden_Seat                  *string                `protobuf:"bytes,4,opt,name=seat"`
+	xxx_hidden_BackupHash            []byte                 `protobuf:"bytes,5,opt,name=backup_hash,json=backupHash"`
+	xxx_hidden_AttemptDeadlineUnixMs int64                  `protobuf:"varint,6,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
+	xxx_hidden_IncludeBackup         bool                   `protobuf:"varint,7,opt,name=include_backup,json=includeBackup"`
+	xxx_hidden_AccountCertificate    *AccountCertificate    `protobuf:"bytes,8,opt,name=account_certificate,json=accountCertificate"`
+	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
+	XXX_presence                     [1]uint32
+	unknownFields                    protoimpl.UnknownFields
+	sizeCache                        protoimpl.SizeCache
+}
+
+func (x *ShareRestoreRequest) Reset() {
+	*x = ShareRestoreRequest{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareRestoreRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareRestoreRequest) ProtoMessage() {}
+
+func (x *ShareRestoreRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareRestoreRequest) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *ShareRestoreRequest) GetAttemptId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AttemptId
+	}
+	return nil
+}
+
+func (x *ShareRestoreRequest) GetManifestCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_ManifestCanonical
+	}
+	return nil
+}
+
+func (x *ShareRestoreRequest) GetSeat() string {
+	if x != nil {
+		if x.xxx_hidden_Seat != nil {
+			return *x.xxx_hidden_Seat
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *ShareRestoreRequest) GetBackupHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_BackupHash
+	}
+	return nil
+}
+
+func (x *ShareRestoreRequest) GetAttemptDeadlineUnixMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_AttemptDeadlineUnixMs
+	}
+	return 0
+}
+
+func (x *ShareRestoreRequest) GetIncludeBackup() bool {
+	if x != nil {
+		return x.xxx_hidden_IncludeBackup
+	}
+	return false
+}
+
+func (x *ShareRestoreRequest) GetAccountCertificate() *AccountCertificate {
+	if x != nil {
+		return x.xxx_hidden_AccountCertificate
+	}
+	return nil
+}
+
+func (x *ShareRestoreRequest) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+}
+
+func (x *ShareRestoreRequest) SetAttemptId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AttemptId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
+}
+
+func (x *ShareRestoreRequest) SetManifestCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_ManifestCanonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
+}
+
+func (x *ShareRestoreRequest) SetSeat(v string) {
+	x.xxx_hidden_Seat = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
+}
+
+func (x *ShareRestoreRequest) SetBackupHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_BackupHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+}
+
+func (x *ShareRestoreRequest) SetAttemptDeadlineUnixMs(v int64) {
+	x.xxx_hidden_AttemptDeadlineUnixMs = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
+}
+
+func (x *ShareRestoreRequest) SetIncludeBackup(v bool) {
+	x.xxx_hidden_IncludeBackup = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+}
+
+func (x *ShareRestoreRequest) SetAccountCertificate(v *AccountCertificate) {
+	x.xxx_hidden_AccountCertificate = v
+}
+
+func (x *ShareRestoreRequest) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareRestoreRequest) HasAttemptId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareRestoreRequest) HasManifestCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ShareRestoreRequest) HasSeat() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *ShareRestoreRequest) HasBackupHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *ShareRestoreRequest) HasAttemptDeadlineUnixMs() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *ShareRestoreRequest) HasIncludeBackup() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *ShareRestoreRequest) HasAccountCertificate() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_AccountCertificate != nil
+}
+
+func (x *ShareRestoreRequest) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *ShareRestoreRequest) ClearAttemptId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_AttemptId = nil
+}
+
+func (x *ShareRestoreRequest) ClearManifestCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_ManifestCanonical = nil
+}
+
+func (x *ShareRestoreRequest) ClearSeat() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_Seat = nil
+}
+
+func (x *ShareRestoreRequest) ClearBackupHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_BackupHash = nil
+}
+
+func (x *ShareRestoreRequest) ClearAttemptDeadlineUnixMs() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_AttemptDeadlineUnixMs = 0
+}
+
+func (x *ShareRestoreRequest) ClearIncludeBackup() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_IncludeBackup = false
+}
+
+func (x *ShareRestoreRequest) ClearAccountCertificate() {
+	x.xxx_hidden_AccountCertificate = nil
+}
+
+type ShareRestoreRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId             []byte
+	AttemptId             []byte
+	ManifestCanonical     []byte
+	Seat                  *string
+	BackupHash            []byte
+	AttemptDeadlineUnixMs *int64
+	IncludeBackup         *bool
+	AccountCertificate    *AccountCertificate
+}
+
+func (b0 ShareRestoreRequest_builder) Build() *ShareRestoreRequest {
+	m0 := &ShareRestoreRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.AttemptId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
+		x.xxx_hidden_AttemptId = b.AttemptId
+	}
+	if b.ManifestCanonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
+		x.xxx_hidden_ManifestCanonical = b.ManifestCanonical
+	}
+	if b.Seat != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
+		x.xxx_hidden_Seat = b.Seat
+	}
+	if b.BackupHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
+		x.xxx_hidden_BackupHash = b.BackupHash
+	}
+	if b.AttemptDeadlineUnixMs != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
+		x.xxx_hidden_AttemptDeadlineUnixMs = *b.AttemptDeadlineUnixMs
+	}
+	if b.IncludeBackup != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
+		x.xxx_hidden_IncludeBackup = *b.IncludeBackup
+	}
+	x.xxx_hidden_AccountCertificate = b.AccountCertificate
+	return m0
+}
+
+// ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a
+// seat holder's part in restoring another seat's share, sealed so that only that seat's
+// new holder can open it, or its refusal. backup is the share backup copy the request
+// selected; it is present only when the request asked for it and the part is not a
+// refusal.
+type ShareRestorePart struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	xxx_hidden_Backup            *ShareBackup           `protobuf:"bytes,3,opt,name=backup"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *ShareRestorePart) Reset() {
+	*x = ShareRestorePart{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareRestorePart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareRestorePart) ProtoMessage() {}
+
+func (x *ShareRestorePart) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareRestorePart) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *ShareRestorePart) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *ShareRestorePart) GetBackup() *ShareBackup {
+	if x != nil {
+		return x.xxx_hidden_Backup
+	}
+	return nil
+}
+
+func (x *ShareRestorePart) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *ShareRestorePart) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *ShareRestorePart) SetBackup(v *ShareBackup) {
+	x.xxx_hidden_Backup = v
+}
+
+func (x *ShareRestorePart) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareRestorePart) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareRestorePart) HasBackup() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Backup != nil
+}
+
+func (x *ShareRestorePart) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *ShareRestorePart) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+func (x *ShareRestorePart) ClearBackup() {
+	x.xxx_hidden_Backup = nil
+}
+
+type ShareRestorePart_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+	Backup            *ShareBackup
+}
+
+func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
+	m0 := &ShareRestorePart{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	x.xxx_hidden_Backup = b.Backup
+	return m0
+}
+
+// ShareRestoreBundle delivers to a seat's new holder what it needs to restore the seat's
+// share: the account's current certificate, the seat's share backup copy and the parts
+// the other seat holders sent. manifest_canonical is the exact canonical core
+// AccountManifest of the account's new state. The fields only route the bundle: the
+// receiver verifies the certificate, the copy and every part itself, and checks that the
+// parts agree with one another and with its own seat, before it opens any of them. It
+// answers with a ShareRestoreAttestation.
+type ShareRestoreBundle struct {
+	state                            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_AttemptId             []byte                 `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId"`
+	xxx_hidden_ManifestCanonical     []byte                 `protobuf:"bytes,3,opt,name=manifest_canonical,json=manifestCanonical"`
+	xxx_hidden_AccountCertificate    *AccountCertificate    `protobuf:"bytes,4,opt,name=account_certificate,json=accountCertificate"`
+	xxx_hidden_Backup                *ShareBackup           `protobuf:"bytes,5,opt,name=backup"`
+	xxx_hidden_Parts                 *[]*ShareRestorePart   `protobuf:"bytes,6,rep,name=parts"`
+	xxx_hidden_AttemptDeadlineUnixMs int64                  `protobuf:"varint,7,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
+	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
+	XXX_presence                     [1]uint32
+	unknownFields                    protoimpl.UnknownFields
+	sizeCache                        protoimpl.SizeCache
+}
+
+func (x *ShareRestoreBundle) Reset() {
+	*x = ShareRestoreBundle{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareRestoreBundle) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareRestoreBundle) ProtoMessage() {}
+
+func (x *ShareRestoreBundle) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareRestoreBundle) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetAttemptId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AttemptId
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetManifestCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_ManifestCanonical
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetAccountCertificate() *AccountCertificate {
+	if x != nil {
+		return x.xxx_hidden_AccountCertificate
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetBackup() *ShareBackup {
+	if x != nil {
+		return x.xxx_hidden_Backup
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetParts() []*ShareRestorePart {
+	if x != nil {
+		if x.xxx_hidden_Parts != nil {
+			return *x.xxx_hidden_Parts
+		}
+	}
+	return nil
+}
+
+func (x *ShareRestoreBundle) GetAttemptDeadlineUnixMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_AttemptDeadlineUnixMs
+	}
+	return 0
+}
+
+func (x *ShareRestoreBundle) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
+}
+
+func (x *ShareRestoreBundle) SetAttemptId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AttemptId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+}
+
+func (x *ShareRestoreBundle) SetManifestCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_ManifestCanonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+}
+
+func (x *ShareRestoreBundle) SetAccountCertificate(v *AccountCertificate) {
+	x.xxx_hidden_AccountCertificate = v
+}
+
+func (x *ShareRestoreBundle) SetBackup(v *ShareBackup) {
+	x.xxx_hidden_Backup = v
+}
+
+func (x *ShareRestoreBundle) SetParts(v []*ShareRestorePart) {
+	x.xxx_hidden_Parts = &v
+}
+
+func (x *ShareRestoreBundle) SetAttemptDeadlineUnixMs(v int64) {
+	x.xxx_hidden_AttemptDeadlineUnixMs = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+}
+
+func (x *ShareRestoreBundle) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareRestoreBundle) HasAttemptId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareRestoreBundle) HasManifestCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ShareRestoreBundle) HasAccountCertificate() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_AccountCertificate != nil
+}
+
+func (x *ShareRestoreBundle) HasBackup() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Backup != nil
+}
+
+func (x *ShareRestoreBundle) HasAttemptDeadlineUnixMs() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
+func (x *ShareRestoreBundle) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *ShareRestoreBundle) ClearAttemptId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_AttemptId = nil
+}
+
+func (x *ShareRestoreBundle) ClearManifestCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_ManifestCanonical = nil
+}
+
+func (x *ShareRestoreBundle) ClearAccountCertificate() {
+	x.xxx_hidden_AccountCertificate = nil
+}
+
+func (x *ShareRestoreBundle) ClearBackup() {
+	x.xxx_hidden_Backup = nil
+}
+
+func (x *ShareRestoreBundle) ClearAttemptDeadlineUnixMs() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_AttemptDeadlineUnixMs = 0
+}
+
+type ShareRestoreBundle_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId             []byte
+	AttemptId             []byte
+	ManifestCanonical     []byte
+	AccountCertificate    *AccountCertificate
+	Backup                *ShareBackup
+	Parts                 []*ShareRestorePart
+	AttemptDeadlineUnixMs *int64
+}
+
+func (b0 ShareRestoreBundle_builder) Build() *ShareRestoreBundle {
+	m0 := &ShareRestoreBundle{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.AttemptId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		x.xxx_hidden_AttemptId = b.AttemptId
+	}
+	if b.ManifestCanonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
+		x.xxx_hidden_ManifestCanonical = b.ManifestCanonical
+	}
+	x.xxx_hidden_AccountCertificate = b.AccountCertificate
+	x.xxx_hidden_Backup = b.Backup
+	x.xxx_hidden_Parts = &b.Parts
+	if b.AttemptDeadlineUnixMs != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_AttemptDeadlineUnixMs = *b.AttemptDeadlineUnixMs
+	}
+	return m0
+}
+
+// ShareRestoreAttestation carries an exact signed canonical core ShareRestoreAttestation
+// artifact: a seat's new holder's statement that it restored the seat's share, with the
+// public part of the restored share, or why it did not.
+type ShareRestoreAttestation struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *ShareRestoreAttestation) Reset() {
+	*x = ShareRestoreAttestation{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareRestoreAttestation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareRestoreAttestation) ProtoMessage() {}
+
+func (x *ShareRestoreAttestation) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareRestoreAttestation) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *ShareRestoreAttestation) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *ShareRestoreAttestation) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *ShareRestoreAttestation) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *ShareRestoreAttestation) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareRestoreAttestation) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareRestoreAttestation) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *ShareRestoreAttestation) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type ShareRestoreAttestation_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 ShareRestoreAttestation_builder) Build() *ShareRestoreAttestation {
+	m0 := &ShareRestoreAttestation{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
 var File_vks_relay_v1_signer_replacement_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
@@ -2897,10 +3819,57 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\bvault_id\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12F\n" +
 	"\tdecisions\x18\x02 \x03(\v2\x1d.vks.relay.v1.VaultAcceptanceB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\tdecisions\x12U\n" +
-	"\rrecovery_keys\x18\x03 \x03(\v2%.vks.relay.v1.RecoveryKeyAnnouncementB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\frecoveryKeysX\x02B\xb1\x01\n" +
+	"\rrecovery_keys\x18\x03 \x03(\v2%.vks.relay.v1.RecoveryKeyAnnouncementB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\frecoveryKeysX\x02\"w\n" +
+	"\x0eKeyAttestation\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x9f\x04\n" +
+	"\x13ShareRestoreRequest\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12)\n" +
+	"\n" +
+	"attempt_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\tattemptId\x129\n" +
+	"\x12manifest_canonical\x18\x03 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x11manifestCanonical\x12r\n" +
+	"\x04seat\x18\x04 \x01(\tB^\xbaH[\xc8\x01\x01rV2T^urn:vks:(seat|signer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$R\x04seat\x12B\n" +
+	"\vbackup_hash\x18\x05 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\n" +
+	"backupHash\x12C\n" +
+	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03B\n" +
+	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMs\x12%\n" +
+	"\x0einclude_backup\x18\a \x01(\bR\rincludeBackup\x12Q\n" +
+	"\x13account_certificate\x18\b \x01(\v2 .vks.relay.v1.AccountCertificateR\x12accountCertificateX\x02\"\xac\x01\n" +
+	"\x10ShareRestorePart\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x121\n" +
+	"\x06backup\x18\x03 \x01(\v2\x19.vks.relay.v1.ShareBackupR\x06backupX\x02\"\xc4\x03\n" +
+	"\x12ShareRestoreBundle\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12)\n" +
+	"\n" +
+	"attempt_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\tattemptId\x129\n" +
+	"\x12manifest_canonical\x18\x03 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x11manifestCanonical\x12Y\n" +
+	"\x13account_certificate\x18\x04 \x01(\v2 .vks.relay.v1.AccountCertificateB\x06\xbaH\x03\xc8\x01\x01R\x12accountCertificate\x129\n" +
+	"\x06backup\x18\x05 \x01(\v2\x19.vks.relay.v1.ShareBackupB\x06\xbaH\x03\xc8\x01\x01R\x06backup\x12@\n" +
+	"\x05parts\x18\x06 \x03(\v2\x1e.vks.relay.v1.ShareRestorePartB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10\x04R\x05parts\x12C\n" +
+	"\x18attempt_deadline_unix_ms\x18\a \x01(\x03B\n" +
+	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMsX\x02\"\x80\x01\n" +
+	"\x17ShareRestoreAttestation\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02B\xb1\x01\n" +
 	"\x10com.vks.relay.v1B\x16SignerReplacementProtoZ2github.com/vilna-io/vks-proto/vks/relay/v1;relayv1\xa2\x02\x03VRX\xaa\x02\fVks.Relay.V1\xca\x02\fVks\\Relay\\V1\xe2\x02\x18Vks\\Relay\\V1\\GPBMetadata\xea\x02\x0eVks::Relay::V1\x92\x03\x00b\beditionsp\xe9\a"
 
-var file_vks_relay_v1_signer_replacement_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_vks_relay_v1_signer_replacement_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_vks_relay_v1_signer_replacement_proto_goTypes = []any{
 	(*SignedVaultDecision)(nil),     // 0: vks.relay.v1.SignedVaultDecision
 	(*VaultVersion)(nil),            // 1: vks.relay.v1.VaultVersion
@@ -2924,8 +3893,13 @@ var file_vks_relay_v1_signer_replacement_proto_goTypes = []any{
 	(*SignedBackupAttestation)(nil), // 19: vks.relay.v1.SignedBackupAttestation
 	(*BackupRoundResult)(nil),       // 20: vks.relay.v1.BackupRoundResult
 	(*OwnDecisions)(nil),            // 21: vks.relay.v1.OwnDecisions
-	(*AccountCertificate)(nil),      // 22: vks.relay.v1.AccountCertificate
-	(*VaultAcceptance)(nil),         // 23: vks.relay.v1.VaultAcceptance
+	(*KeyAttestation)(nil),          // 22: vks.relay.v1.KeyAttestation
+	(*ShareRestoreRequest)(nil),     // 23: vks.relay.v1.ShareRestoreRequest
+	(*ShareRestorePart)(nil),        // 24: vks.relay.v1.ShareRestorePart
+	(*ShareRestoreBundle)(nil),      // 25: vks.relay.v1.ShareRestoreBundle
+	(*ShareRestoreAttestation)(nil), // 26: vks.relay.v1.ShareRestoreAttestation
+	(*AccountCertificate)(nil),      // 27: vks.relay.v1.AccountCertificate
+	(*VaultAcceptance)(nil),         // 28: vks.relay.v1.VaultAcceptance
 }
 var file_vks_relay_v1_signer_replacement_proto_depIdxs = []int32{
 	0,  // 0: vks.relay.v1.VaultVersion.acceptances:type_name -> vks.relay.v1.SignedVaultDecision
@@ -2942,16 +3916,21 @@ var file_vks_relay_v1_signer_replacement_proto_depIdxs = []int32{
 	1,  // 11: vks.relay.v1.VaultLineage.versions:type_name -> vks.relay.v1.VaultVersion
 	14, // 12: vks.relay.v1.BackupInventory.backups:type_name -> vks.relay.v1.HeldBackup
 	11, // 13: vks.relay.v1.BackupRoundStart.recovery_keys:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
-	22, // 14: vks.relay.v1.BackupRoundStart.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	27, // 14: vks.relay.v1.BackupRoundStart.account_certificate:type_name -> vks.relay.v1.AccountCertificate
 	16, // 15: vks.relay.v1.ShareBackups.backups:type_name -> vks.relay.v1.ShareBackup
 	19, // 16: vks.relay.v1.BackupRoundResult.attestations:type_name -> vks.relay.v1.SignedBackupAttestation
-	23, // 17: vks.relay.v1.OwnDecisions.decisions:type_name -> vks.relay.v1.VaultAcceptance
+	28, // 17: vks.relay.v1.OwnDecisions.decisions:type_name -> vks.relay.v1.VaultAcceptance
 	11, // 18: vks.relay.v1.OwnDecisions.recovery_keys:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	27, // 19: vks.relay.v1.ShareRestoreRequest.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	16, // 20: vks.relay.v1.ShareRestorePart.backup:type_name -> vks.relay.v1.ShareBackup
+	27, // 21: vks.relay.v1.ShareRestoreBundle.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	16, // 22: vks.relay.v1.ShareRestoreBundle.backup:type_name -> vks.relay.v1.ShareBackup
+	24, // 23: vks.relay.v1.ShareRestoreBundle.parts:type_name -> vks.relay.v1.ShareRestorePart
+	24, // [24:24] is the sub-list for method output_type
+	24, // [24:24] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_signer_replacement_proto_init() }
@@ -2973,7 +3952,7 @@ func file_vks_relay_v1_signer_replacement_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vks_relay_v1_signer_replacement_proto_rawDesc), len(file_vks_relay_v1_signer_replacement_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

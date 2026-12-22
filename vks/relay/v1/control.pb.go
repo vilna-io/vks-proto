@@ -215,8 +215,12 @@ func (b0 VaultAcceptance_builder) Build() *VaultAcceptance {
 // AccountManifest announces one Hub-minted DKG attempt for an account. It replaces
 // CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
 // only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
-// valid initial share generation. The attempt deadline is capped by the account manifest's
-// own expiry.
+// valid initial share generation: it starts key generation and is refused for an account
+// the signer already knows. A key epoch above zero announces a transfer of an existing
+// account and never starts key generation; base_key_epoch then names the certified key
+// epoch the transfer starts from and is below key_epoch. With key epoch zero,
+// base_key_epoch is zero. The attempt deadline is capped by the account manifest's own
+// expiry.
 type AccountManifest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -225,6 +229,7 @@ type AccountManifest struct {
 	xxx_hidden_ManifestCanonical     []byte                 `protobuf:"bytes,4,opt,name=manifest_canonical,json=manifestCanonical"`
 	xxx_hidden_KeyEpoch              uint64                 `protobuf:"varint,5,opt,name=key_epoch,json=keyEpoch"`
 	xxx_hidden_AttemptDeadlineUnixMs int64                  `protobuf:"varint,6,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
+	xxx_hidden_BaseKeyEpoch          uint64                 `protobuf:"varint,7,opt,name=base_key_epoch,json=baseKeyEpoch"`
 	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
 	XXX_presence                     [1]uint32
 	unknownFields                    protoimpl.UnknownFields
@@ -298,12 +303,19 @@ func (x *AccountManifest) GetAttemptDeadlineUnixMs() int64 {
 	return 0
 }
 
+func (x *AccountManifest) GetBaseKeyEpoch() uint64 {
+	if x != nil {
+		return x.xxx_hidden_BaseKeyEpoch
+	}
+	return 0
+}
+
 func (x *AccountManifest) SetAccountId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_AccountId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
 }
 
 func (x *AccountManifest) SetAttemptId(v []byte) {
@@ -311,12 +323,12 @@ func (x *AccountManifest) SetAttemptId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_AttemptId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
 }
 
 func (x *AccountManifest) SetStartsAtUnixMs(v int64) {
 	x.xxx_hidden_StartsAtUnixMs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
 }
 
 func (x *AccountManifest) SetManifestCanonical(v []byte) {
@@ -324,17 +336,22 @@ func (x *AccountManifest) SetManifestCanonical(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_ManifestCanonical = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
 }
 
 func (x *AccountManifest) SetKeyEpoch(v uint64) {
 	x.xxx_hidden_KeyEpoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 7)
 }
 
 func (x *AccountManifest) SetAttemptDeadlineUnixMs(v int64) {
 	x.xxx_hidden_AttemptDeadlineUnixMs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+}
+
+func (x *AccountManifest) SetBaseKeyEpoch(v uint64) {
+	x.xxx_hidden_BaseKeyEpoch = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
 }
 
 func (x *AccountManifest) HasAccountId() bool {
@@ -379,6 +396,13 @@ func (x *AccountManifest) HasAttemptDeadlineUnixMs() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
 }
 
+func (x *AccountManifest) HasBaseKeyEpoch() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
+}
+
 func (x *AccountManifest) ClearAccountId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_AccountId = nil
@@ -409,6 +433,11 @@ func (x *AccountManifest) ClearAttemptDeadlineUnixMs() {
 	x.xxx_hidden_AttemptDeadlineUnixMs = 0
 }
 
+func (x *AccountManifest) ClearBaseKeyEpoch() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 6)
+	x.xxx_hidden_BaseKeyEpoch = 0
+}
+
 type AccountManifest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -418,6 +447,7 @@ type AccountManifest_builder struct {
 	ManifestCanonical     []byte
 	KeyEpoch              *uint64
 	AttemptDeadlineUnixMs *int64
+	BaseKeyEpoch          *uint64
 }
 
 func (b0 AccountManifest_builder) Build() *AccountManifest {
@@ -425,28 +455,32 @@ func (b0 AccountManifest_builder) Build() *AccountManifest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.AccountId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
 		x.xxx_hidden_AccountId = b.AccountId
 	}
 	if b.AttemptId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
 		x.xxx_hidden_AttemptId = b.AttemptId
 	}
 	if b.StartsAtUnixMs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
 		x.xxx_hidden_StartsAtUnixMs = *b.StartsAtUnixMs
 	}
 	if b.ManifestCanonical != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
 		x.xxx_hidden_ManifestCanonical = b.ManifestCanonical
 	}
 	if b.KeyEpoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 7)
 		x.xxx_hidden_KeyEpoch = *b.KeyEpoch
 	}
 	if b.AttemptDeadlineUnixMs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
 		x.xxx_hidden_AttemptDeadlineUnixMs = *b.AttemptDeadlineUnixMs
+	}
+	if b.BaseKeyEpoch != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		x.xxx_hidden_BaseKeyEpoch = *b.BaseKeyEpoch
 	}
 	return m0
 }
@@ -1820,7 +1854,7 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\x14acceptance_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x13acceptanceCanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xa5\x02\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x9a\x04\n" +
 	"\x0fAccountManifest\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
@@ -1832,7 +1866,9 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\x12manifest_canonical\x18\x04 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x11manifestCanonical\x12\x1b\n" +
 	"\tkey_epoch\x18\x05 \x01(\x04R\bkeyEpoch\x127\n" +
-	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"w\n" +
+	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03R\x15attemptDeadlineUnixMs\x12$\n" +
+	"\x0ebase_key_epoch\x18\a \x01(\x04R\fbaseKeyEpoch:\xcc\x01\xbaH\xc8\x01\x1a\xc5\x01\n" +
+	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epochX\x02\"w\n" +
 	"\x0eDKGAttestation\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +

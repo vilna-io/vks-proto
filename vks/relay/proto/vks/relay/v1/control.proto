@@ -29,9 +29,19 @@ export message VaultAcceptance {
 // AccountManifest announces one Hub-minted DKG attempt for an account. It replaces
 // CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
 // only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
-// valid initial share generation. The attempt deadline is capped by the account manifest's
-// own expiry.
+// valid initial share generation: it starts key generation and is refused for an account
+// the signer already knows. A key epoch above zero announces a transfer of an existing
+// account and never starts key generation; base_key_epoch then names the certified key
+// epoch the transfer starts from and is below key_epoch. With key epoch zero,
+// base_key_epoch is zero. The attempt deadline is capped by the account manifest's own
+// expiry.
 export message AccountManifest {
+  option (buf.validate.message).cel = {
+    id: "base_key_epoch_below_key_epoch"
+    message: "base_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise"
+    expression: "this.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch"
+  };
+
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -47,6 +57,7 @@ export message AccountManifest {
   }];
   uint64 key_epoch = 5;
   int64 attempt_deadline_unix_ms = 6;
+  uint64 base_key_epoch = 7;
 }
 
 // DKGAttestation carries an exact signed canonical core DKGAttestation artifact.

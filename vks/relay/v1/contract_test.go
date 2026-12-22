@@ -65,12 +65,15 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		11: "transaction_result",
 		12: "relay_accepted",
 		13: "signer_bundle_request",
+		14: "key_attestation",
 		15: "vault_conflict_report",
 		16: "vault_lineage_request",
 		17: "recovery_key_announcement",
 		18: "backup_inventory",
 		19: "share_backup",
 		20: "backup_attestation",
+		21: "share_restore_part",
+		22: "share_restore_attestation",
 	})
 	assertReservedNumber(t, "SignerFrame", 5)
 
@@ -95,6 +98,8 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		21: "backup_inventory_request",
 		22: "backup_round_start",
 		23: "share_backups",
+		24: "share_restore_request",
+		25: "share_restore_bundle",
 		26: "own_decisions",
 		27: "backup_round_result",
 	})
@@ -123,6 +128,12 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 23, "ShareBackups")
 	assertOneofCaseTargetsMessage(t, "HubFrame", 26, "OwnDecisions")
 	assertOneofCaseTargetsMessage(t, "HubFrame", 27, "BackupRoundResult")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 14, "KeyAttestation")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 21, "ShareRestorePart")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 22, "ShareRestoreAttestation")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 24, "ShareRestoreRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 25, "ShareRestoreBundle")
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -193,6 +204,7 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			4: {"manifest_canonical", protoreflect.BytesKind, false},
 			5: {"key_epoch", protoreflect.Uint64Kind, false},
 			6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
+			7: {"base_key_epoch", protoreflect.Uint64Kind, false},
 		},
 		"DKGAttestation": {
 			1: {"canonical", protoreflect.BytesKind, false},

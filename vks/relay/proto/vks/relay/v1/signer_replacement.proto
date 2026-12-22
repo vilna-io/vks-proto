@@ -375,3 +375,125 @@ export message OwnDecisions {
     repeated: {max_items: 1024}
   }];
 }
+
+// KeyAttestation carries an exact signed canonical core KeyAttestation artifact: a seat
+// holder's statement about the account key it holds a share of, with the public part of
+// its share and how it obtained the share. Receivers check the identity key inside against
+// the identity fingerprint the vault version records for that signer before they verify
+// the signature.
+export message KeyAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// ShareRestoreRequest asks a seat holder for its part in restoring the share of another
+// seat, the one named here, for that seat's new holder. manifest_canonical is the exact
+// canonical core AccountManifest of the account's new state. backup_hash selects one of
+// the share backup copies the signer holds for the seat; with include_backup the signer
+// also returns that copy. The account certificate is present for a signer that does not
+// hold the account's state; the receiver verifies it itself. The receiver seals its part
+// only to the encryption key its own current vault version records for the seat's holder,
+// never to a key this request implies, and answers with a ShareRestorePart: its part or
+// its refusal.
+export message ShareRestoreRequest {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes attempt_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes manifest_canonical = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  string seat = 4 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^urn:vks:(seat|signer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+  }];
+  bytes backup_hash = 5 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  int64 attempt_deadline_unix_ms = 6 [(buf.validate.field) = {
+    required: true
+    int64: {gt: 0}
+  }];
+  bool include_backup = 7;
+  AccountCertificate account_certificate = 8;
+}
+
+// ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a
+// seat holder's part in restoring another seat's share, sealed so that only that seat's
+// new holder can open it, or its refusal. backup is the share backup copy the request
+// selected; it is present only when the request asked for it and the part is not a
+// refusal.
+export message ShareRestorePart {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+  ShareBackup backup = 3;
+}
+
+// ShareRestoreBundle delivers to a seat's new holder what it needs to restore the seat's
+// share: the account's current certificate, the seat's share backup copy and the parts
+// the other seat holders sent. manifest_canonical is the exact canonical core
+// AccountManifest of the account's new state. The fields only route the bundle: the
+// receiver verifies the certificate, the copy and every part itself, and checks that the
+// parts agree with one another and with its own seat, before it opens any of them. It
+// answers with a ShareRestoreAttestation.
+export message ShareRestoreBundle {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes attempt_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes manifest_canonical = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  AccountCertificate account_certificate = 4 [(buf.validate.field).required = true];
+  ShareBackup backup = 5 [(buf.validate.field).required = true];
+  repeated ShareRestorePart parts = 6 [(buf.validate.field) = {
+    repeated: {
+      min_items: 1
+      max_items: 4
+    }
+  }];
+  int64 attempt_deadline_unix_ms = 7 [(buf.validate.field) = {
+    required: true
+    int64: {gt: 0}
+  }];
+}
+
+// ShareRestoreAttestation carries an exact signed canonical core ShareRestoreAttestation
+// artifact: a seat's new holder's statement that it restored the seat's share, with the
+// public part of the restored share, or why it did not.
+export message ShareRestoreAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}

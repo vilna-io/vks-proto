@@ -17,7 +17,7 @@ import (
 func TestReviewedSignerCorpusAndWirePresence(t *testing.T) {
 	v := structuralValidator(t)
 	paths, err := filepath.Glob("testdata/structural/*.textproto")
-	if err != nil || len(paths) != 49 {
+	if err != nil || len(paths) != 54 {
 		t.Fatalf("corpus inventory: %d fixtures, %v", len(paths), err)
 	}
 	for _, path := range paths {
