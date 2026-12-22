@@ -61,7 +61,13 @@ export message AccountManifest {
 }
 
 // DKGAttestation carries an exact signed canonical core DKGAttestation artifact.
+//
+// Deprecated: signers send key_attestation instead, and a Hub answers a dkg_attestation
+// frame as unsupported. The message and its field number stay until a later release
+// reserves them.
 export message DKGAttestation {
+  option deprecated = true;
+
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
     bytes: {min_len: 1}

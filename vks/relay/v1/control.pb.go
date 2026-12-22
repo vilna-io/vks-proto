@@ -486,6 +486,12 @@ func (b0 AccountManifest_builder) Build() *AccountManifest {
 }
 
 // DKGAttestation carries an exact signed canonical core DKGAttestation artifact.
+//
+// Deprecated: signers send key_attestation instead, and a Hub answers a dkg_attestation
+// frame as unsupported. The message and its field number stay until a later release
+// reserves them.
+//
+// Deprecated: Marked as deprecated in vks/relay/v1/control.proto.
 type DKGAttestation struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -575,6 +581,7 @@ func (x *DKGAttestation) ClearIdentitySignature() {
 	x.xxx_hidden_IdentitySignature = nil
 }
 
+// Deprecated: Marked as deprecated in vks/relay/v1/control.proto.
 type DKGAttestation_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1868,12 +1875,12 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\tkey_epoch\x18\x05 \x01(\x04R\bkeyEpoch\x127\n" +
 	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03R\x15attemptDeadlineUnixMs\x12$\n" +
 	"\x0ebase_key_epoch\x18\a \x01(\x04R\fbaseKeyEpoch:\xcc\x01\xbaH\xc8\x01\x1a\xc5\x01\n" +
-	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epochX\x02\"w\n" +
+	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epochX\x02\"{\n" +
 	"\x0eDKGAttestation\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xf4\x01\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature:\x02\x18\x01X\x02\"\xf4\x01\n" +
 	"\x11ActivationRequest\x12;\n" +
 	"\x13challenge_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x12challengeCanonical\x12<\n" +

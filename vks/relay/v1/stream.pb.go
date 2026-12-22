@@ -91,6 +91,7 @@ func (x *SignerFrame) GetMpcRelay() *RelayEnvelope {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 func (x *SignerFrame) GetDkgAttestation() *DKGAttestation {
 	if x != nil {
 		if x, ok := x.xxx_hidden_Payload.(*signerFrame_DkgAttestation); ok {
@@ -276,6 +277,7 @@ func (x *SignerFrame) SetMpcRelay(v *RelayEnvelope) {
 	x.xxx_hidden_Payload = &signerFrame_MpcRelay{v}
 }
 
+// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 func (x *SignerFrame) SetDkgAttestation(v *DKGAttestation) {
 	if v == nil {
 		x.xxx_hidden_Payload = nil
@@ -451,6 +453,7 @@ func (x *SignerFrame) HasMpcRelay() bool {
 	return ok
 }
 
+// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 func (x *SignerFrame) HasDkgAttestation() bool {
 	if x == nil {
 		return false
@@ -615,6 +618,7 @@ func (x *SignerFrame) ClearMpcRelay() {
 	}
 }
 
+// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 func (x *SignerFrame) ClearDkgAttestation() {
 	if _, ok := x.xxx_hidden_Payload.(*signerFrame_DkgAttestation); ok {
 		x.xxx_hidden_Payload = nil
@@ -796,10 +800,14 @@ type SignerFrame_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Fields of oneof xxx_hidden_Payload:
-	SignerHello             *SignerHello
-	Heartbeat               *Heartbeat
-	VaultAcceptance         *VaultAcceptance
-	MpcRelay                *RelayEnvelope
+	SignerHello     *SignerHello
+	Heartbeat       *Heartbeat
+	VaultAcceptance *VaultAcceptance
+	MpcRelay        *RelayEnvelope
+	// Deprecated: signers send key_attestation. A Hub answers a dkg_attestation frame as
+	// unsupported. The number will be reserved in a later release.
+	//
+	// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 	DkgAttestation          *DKGAttestation
 	ActivationAttestation   *ActivationAttestation
 	CertificateAcceptance   *CertificateAcceptance
@@ -921,6 +929,10 @@ type signerFrame_MpcRelay struct {
 }
 
 type signerFrame_DkgAttestation struct {
+	// Deprecated: signers send key_attestation. A Hub answers a dkg_attestation frame as
+	// unsupported. The number will be reserved in a later release.
+	//
+	// Deprecated: Marked as deprecated in vks/relay/v1/stream.proto.
 	DkgAttestation *DKGAttestation `protobuf:"bytes,6,opt,name=dkg_attestation,json=dkgAttestation,oneof"`
 }
 
@@ -2176,13 +2188,13 @@ var File_vks_relay_v1_stream_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\n" +
-	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\xa8\r\n" +
+	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\xac\r\n" +
 	"\vSignerFrame\x12>\n" +
 	"\fsigner_hello\x18\x01 \x01(\v2\x19.vks.relay.v1.SignerHelloH\x00R\vsignerHello\x127\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x17.vks.relay.v1.HeartbeatH\x00R\theartbeat\x12J\n" +
 	"\x10vault_acceptance\x18\x03 \x01(\v2\x1d.vks.relay.v1.VaultAcceptanceH\x00R\x0fvaultAcceptance\x12:\n" +
-	"\tmpc_relay\x18\x04 \x01(\v2\x1b.vks.relay.v1.RelayEnvelopeH\x00R\bmpcRelay\x12G\n" +
-	"\x0fdkg_attestation\x18\x06 \x01(\v2\x1c.vks.relay.v1.DKGAttestationH\x00R\x0edkgAttestation\x12\\\n" +
+	"\tmpc_relay\x18\x04 \x01(\v2\x1b.vks.relay.v1.RelayEnvelopeH\x00R\bmpcRelay\x12K\n" +
+	"\x0fdkg_attestation\x18\x06 \x01(\v2\x1c.vks.relay.v1.DKGAttestationB\x02\x18\x01H\x00R\x0edkgAttestation\x12\\\n" +
 	"\x16activation_attestation\x18\a \x01(\v2#.vks.relay.v1.ActivationAttestationH\x00R\x15activationAttestation\x12\\\n" +
 	"\x16certificate_acceptance\x18\b \x01(\v2#.vks.relay.v1.CertificateAcceptanceH\x00R\x15certificateAcceptance\x12V\n" +
 	"\x14transaction_approval\x18\t \x01(\v2!.vks.relay.v1.TransactionApprovalH\x00R\x13transactionApproval\x12D\n" +

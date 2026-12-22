@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 const packageName protoreflect.FullName = "vks.relay.v1"
@@ -751,6 +753,40 @@ func assertFields(t *testing.T, messageName string, want map[protoreflect.FieldN
 		if field.Cardinality() == protoreflect.Repeated != contract.repeated {
 			t.Errorf("%s.%s repeated = %t, want %t", messageName, field.Name(), field.Cardinality() == protoreflect.Repeated, contract.repeated)
 		}
+	}
+}
+
+// TestDKGAttestationFrameCaseIsDeprecated checks that the older attestation frame case
+// stays on the wire, with its number and message, but is marked deprecated: signers send
+// key_attestation instead.
+func TestDKGAttestationFrameCaseIsDeprecated(t *testing.T) {
+	t.Parallel()
+
+	field := messageDescriptor(t, "SignerFrame").Fields().ByName("dkg_attestation")
+	if field == nil {
+		t.Fatal("SignerFrame.dkg_attestation is missing")
+	}
+	if field.Number() != 6 {
+		t.Errorf("SignerFrame.dkg_attestation number = %d, want 6", field.Number())
+	}
+	if !isDeprecated(field.Options()) {
+		t.Error("SignerFrame.dkg_attestation is not deprecated")
+	}
+	if !isDeprecated(messageDescriptor(t, "DKGAttestation").Options()) {
+		t.Error("DKGAttestation is not deprecated")
+	}
+}
+
+// isDeprecated reports the deprecated option of a field or message without naming the
+// generated deprecated accessors.
+func isDeprecated(options proto.Message) bool {
+	switch typed := options.(type) {
+	case *descriptorpb.FieldOptions:
+		return typed.GetDeprecated()
+	case *descriptorpb.MessageOptions:
+		return typed.GetDeprecated()
+	default:
+		return false
 	}
 }
 
