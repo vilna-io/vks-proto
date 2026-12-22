@@ -141,8 +141,8 @@ export message VaultLineage {
 
 // RecoveryKeyAnnouncement carries an exact signed canonical core RecoveryKey artifact: a
 // seat holder's announcement of its newest recovery key for one vault, with the issues it
-// still holds. Receivers check the signature under the identity key that the vault version
-// records for the announcing signer.
+// still holds. Receivers check the signature under the identity key whose fingerprint the
+// vault version records for the announcing signer.
 export message RecoveryKeyAnnouncement {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
@@ -165,7 +165,10 @@ export message BackupInventoryRequest {
 
 // BackupInventory is one page of the share backup copies a signer holds for one vault. It
 // is unsigned and states only what the signer reports to hold; it is never evidence that a
-// copy exists or is valid. Pages are numbered from 0 to page_count - 1.
+// copy exists or is valid. Pages are numbered from 0 to page_count - 1. A signer that holds
+// no copies sends one empty page: page 0 of 1. A receiver discards the whole listing if a
+// page's page_count differs from the first page's, and stops waiting for missing pages at
+// its own deadline.
 export message BackupInventory {
   option (buf.validate.message).cel = {
     id: "page_in_range"
@@ -182,7 +185,8 @@ export message BackupInventory {
   uint32 page_count = 3 [(buf.validate.field) = {
     uint32: {
       gt: 0
-      lte: 4096
+      // At most 262144 entries per listing.
+      lte: 256
     }
   }];
   repeated HeldBackup backups = 4 [(buf.validate.field) = {
@@ -211,7 +215,10 @@ message HeldBackup {
 
 // BackupRoundStart asks the holders of one vault version to make share backups of one
 // account, encrypted to the recovery keys it carries. Receivers verify every announcement
-// themselves and build the recovery key set from them before they encrypt anything. The
+// themselves and build the recovery key set from them before they encrypt anything. An
+// announcement can be replayed, so a receiver refuses the round if, for any signer, the set
+// holds an announcement older than the newest one it has seen from that signer, or a
+// different key under an issue number it has already seen. The
 // account certificate is present for a signer that does not hold the account's state or
 // holds an older one; the receiver verifies it itself.
 export message BackupRoundStart {
@@ -245,7 +252,7 @@ export message BackupRoundStart {
 }
 
 // ShareBackup carries an exact signed canonical core ShareBackup artifact: one holder's
-// encrypted backup of its share for one seat in one backup round.
+// encrypted backup of the share of its own seat in one backup round.
 export message ShareBackup {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
@@ -262,7 +269,10 @@ export message ShareBackup {
 
 // ShareBackups delivers the share backups of one backup round to the holders of the round's
 // vault version. Its fields only route it: each receiver checks every copy against the
-// round itself before it stores or attests anything.
+// round itself before it stores or attests anything. A frame carries at most one copy per
+// seat. The seat is named only inside each copy, so the receiver checks this itself: if a
+// frame holds two validly signed copies for one seat, the receiver keeps neither copy
+// from that frame.
 export message ShareBackups {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
@@ -362,7 +372,10 @@ export message BackupRoundResult {
 
 // OwnDecisions returns to a signer its own signed vault decisions and recovery key
 // announcements for one vault. The receiver verifies each of them under its own identity
-// key and ignores any it did not make.
+// key and ignores any it did not make. The list may be incomplete: the absence of a decision
+// or of a recovery key announcement is never evidence that the signer did not make it. A
+// signer that cannot account for its own past decisions by other means must not sign a new
+// acceptance or announce a new recovery key issue on the strength of this list alone.
 export message OwnDecisions {
   bytes vault_id = 1 [(buf.validate.field) = {
     required: true

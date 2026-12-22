@@ -306,10 +306,10 @@ func TestBackupInventoryPageMustBeInRange(t *testing.T) {
 		return `vault_id: ` + validID + ` ` + page + ` ` + count
 	}
 	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 1"), true)
-	validateText(t, v, "BackupInventory", page("page: 4095", "page_count: 4096"), true)
+	validateText(t, v, "BackupInventory", page("page: 255", "page_count: 256"), true)
 	validateText(t, v, "BackupInventory", page("page: 1", "page_count: 1"), false)
 	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 0"), false)
-	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 4097"), false)
+	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 257"), false)
 	// An absent page is page 0; an absent page count is out of range.
 	validateText(t, v, "BackupInventory", page("", "page_count: 1"), true)
 	validateText(t, v, "BackupInventory", page("page: 0", ""), false)

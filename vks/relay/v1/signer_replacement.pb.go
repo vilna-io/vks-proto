@@ -1167,8 +1167,8 @@ func (b0 VaultLineage_builder) Build() *VaultLineage {
 
 // RecoveryKeyAnnouncement carries an exact signed canonical core RecoveryKey artifact: a
 // seat holder's announcement of its newest recovery key for one vault, with the issues it
-// still holds. Receivers check the signature under the identity key that the vault version
-// records for the announcing signer.
+// still holds. Receivers check the signature under the identity key whose fingerprint the
+// vault version records for the announcing signer.
 type RecoveryKeyAnnouncement struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -1362,7 +1362,10 @@ func (b0 BackupInventoryRequest_builder) Build() *BackupInventoryRequest {
 
 // BackupInventory is one page of the share backup copies a signer holds for one vault. It
 // is unsigned and states only what the signer reports to hold; it is never evidence that a
-// copy exists or is valid. Pages are numbered from 0 to page_count - 1.
+// copy exists or is valid. Pages are numbered from 0 to page_count - 1. A signer that holds
+// no copies sends one empty page: page 0 of 1. A receiver discards the whole listing if a
+// page's page_count differs from the first page's, and stops waiting for missing pages at
+// its own deadline.
 type BackupInventory struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
@@ -1665,7 +1668,10 @@ func (b0 HeldBackup_builder) Build() *HeldBackup {
 
 // BackupRoundStart asks the holders of one vault version to make share backups of one
 // account, encrypted to the recovery keys it carries. Receivers verify every announcement
-// themselves and build the recovery key set from them before they encrypt anything. The
+// themselves and build the recovery key set from them before they encrypt anything. An
+// announcement can be replayed, so a receiver refuses the round if, for any signer, the set
+// holds an announcement older than the newest one it has seen from that signer, or a
+// different key under an issue number it has already seen. The
 // account certificate is present for a signer that does not hold the account's state or
 // holds an older one; the receiver verifies it itself.
 type BackupRoundStart struct {
@@ -1885,7 +1891,7 @@ func (b0 BackupRoundStart_builder) Build() *BackupRoundStart {
 }
 
 // ShareBackup carries an exact signed canonical core ShareBackup artifact: one holder's
-// encrypted backup of its share for one seat in one backup round.
+// encrypted backup of the share of its own seat in one backup round.
 type ShareBackup struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -1999,7 +2005,10 @@ func (b0 ShareBackup_builder) Build() *ShareBackup {
 
 // ShareBackups delivers the share backups of one backup round to the holders of the round's
 // vault version. Its fields only route it: each receiver checks every copy against the
-// round itself before it stores or attests anything.
+// round itself before it stores or attests anything. A frame carries at most one copy per
+// seat. The seat is named only inside each copy, so the receiver checks this itself: if a
+// frame holds two validly signed copies for one seat, the receiver keeps neither copy
+// from that frame.
 type ShareBackups struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -2655,7 +2664,10 @@ func (b0 BackupRoundResult_builder) Build() *BackupRoundResult {
 
 // OwnDecisions returns to a signer its own signed vault decisions and recovery key
 // announcements for one vault. The receiver verifies each of them under its own identity
-// key and ignores any it did not make.
+// key and ignores any it did not make. The list may be incomplete: the absence of a decision
+// or of a recovery key announcement is never evidence that the signer did not make it. A
+// signer that cannot account for its own past decisions by other means must not sign a new
+// acceptance or announce a new recovery key issue on the strength of this list alone.
 type OwnDecisions struct {
 	state                   protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_VaultId      []byte                      `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
@@ -3751,7 +3763,7 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\rR\x04page\x12)\n" +
 	"\n" +
 	"page_count\x18\x03 \x01(\rB\n" +
-	"\xbaH\a*\x05\x18\x80  \x00R\tpageCount\x12=\n" +
+	"\xbaH\a*\x05\x18\x80\x02 \x00R\tpageCount\x12=\n" +
 	"\abackups\x18\x04 \x03(\v2\x18.vks.relay.v1.HeldBackupB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\abackups:T\xbaHQ\x1aO\n" +
 	"\rpage_in_range\x12!page must be less than page_count\x1a\x1bthis.page < this.page_countX\x02\"\xef\x01\n" +
 	"\n" +
