@@ -6,6 +6,7 @@ import "vks/relay/v1/control.proto";
 import "vks/relay/v1/mpc_relay.proto";
 import "vks/relay/v1/session.proto";
 import "vks/relay/v1/signer_catalogue.proto";
+import "vks/relay/v1/signer_replacement.proto";
 
 option features.default_symbol_visibility = STRICT;
 
@@ -28,6 +29,8 @@ export message SignerFrame {
     TransactionResult transaction_result = 11;
     RelayAccepted relay_accepted = 12;
     SignerBundleRequest signer_bundle_request = 13;
+    VaultConflictReport vault_conflict_report = 15;
+    VaultLineageRequest vault_lineage_request = 16;
   }
 }
 
@@ -53,5 +56,7 @@ export message HubFrame {
     CeremonyAbort ceremony_abort = 16;
     SignerBundleResult signer_bundle_result = 17;
     UpdateRequired update_required = 18;
+    VaultRevisionNotice vault_revision_notice = 19;
+    VaultLineage vault_lineage = 20;
   }
 }

@@ -1,0 +1,4 @@
+# vks.relay.v1.VaultConflictReport
+# Structural fixture only: opaque canonical bytes are verified by applications.
+own_version: {manifest_canonical: "opaque" acceptances: {acceptance_canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"}}
+conflicting_version: {manifest_canonical: "opaque" acceptances: {acceptance_canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"}}

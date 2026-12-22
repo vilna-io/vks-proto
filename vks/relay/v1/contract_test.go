@@ -65,6 +65,8 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		11: "transaction_result",
 		12: "relay_accepted",
 		13: "signer_bundle_request",
+		15: "vault_conflict_report",
+		16: "vault_lineage_request",
 	})
 	assertReservedNumber(t, "SignerFrame", 5)
 
@@ -84,6 +86,8 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		16: "ceremony_abort",
 		17: "signer_bundle_result",
 		18: "update_required",
+		19: "vault_revision_notice",
+		20: "vault_lineage",
 	})
 	assertReservedNumber(t, "HubFrame", 6)
 	assertReservedNumber(t, "HubFrame", 7)
@@ -95,6 +99,11 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 16, "CeremonyAbort")
 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 18, "UpdateRequired")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 15, "VaultConflictReport")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 16, "VaultLineageRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 19, "VaultRevisionNotice")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 20, "VaultLineage")
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -339,7 +348,7 @@ func TestHeartbeatIsBoundToTheCurrentSignerSession(t *testing.T) {
 	})
 }
 
-func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *testing.T) {
+func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *testing.T) {
 	t.Parallel()
 
 	wantFiles := []string{
@@ -349,6 +358,7 @@ func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *tes
 		"vks/relay/v1/signer_catalogue.proto",
 		"vks/relay/v1/signer_enrollment_service.proto",
 		"vks/relay/v1/signer_relay_service.proto",
+		"vks/relay/v1/signer_replacement.proto",
 		"vks/relay/v1/signer_support_service.proto",
 		"vks/relay/v1/stream.proto",
 	}
