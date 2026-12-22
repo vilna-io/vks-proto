@@ -49,6 +49,42 @@ previous contract cannot complete a handshake with a peer built from this one.
 - `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
   operation on the same TLS endpoint as `Connect` that returns the hub's support policy
   as opaque bytes with an identity signature. It takes no credentials.
+- `signer_replacement.proto`, the ninth schema file, with the frames for vault revision,
+  share backups and share restore. A signer announces the capabilities
+  `vault.revise.v1`, `account.backup.v1` and `account.restore.v1` when its build handles
+  them. See "Signer replacement" in the README for each frame's sender and the
+  receiver's duties.
+  - Vault revision: `SignedVaultDecision`, `VaultVersion`, `VaultRevisionNotice` with the
+    outcomes `accepted_by_all` (2), `rejected` (3), `expired_incomplete` (4),
+    `client_stopped` (5) and `proposed` (6), `VaultConflictReport`,
+    `VaultLineageRequest`, `VaultLineage` (1 to 64 versions) and `OwnDecisions`. The
+    outcome may be empty, and the reader then acts on nothing. `proposed` carries the
+    unsigned proposed manifest only to participants the proposal removes, so that the
+    signer's operator can record the removal; it is never a decision or evidence of
+    finality.
+  - Share backups: `RecoveryKeyAnnouncement`, `BackupInventoryRequest`, `BackupInventory`
+    and `HeldBackup`, `BackupRoundStart`, `ShareBackup` (canonical at most 270,336
+    bytes), `ShareBackups`, `BackupAttestation`, `SignedBackupAttestation` and
+    `BackupRoundResult`. An inventory page holds at most 1,024 entries, and a listing has
+    at most 256 pages (rule `page_in_range`: the page is below `page_count`).
+  - Share restore and key attestation: `KeyAttestation`, `ShareRestoreRequest`,
+    `ShareRestorePart`, `ShareRestoreBundle` and `ShareRestoreAttestation`. A bundle
+    carries 1 to 4 parts, and a part inside a bundle carries no backup (rule
+    `parts_carry_no_backup`).
+  - Every deadline field of these messages is required and greater than 0.
+- `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15),
+  `vault_lineage_request` (16), `recovery_key_announcement` (17), `backup_inventory`
+  (18), `share_backup` (19), `backup_attestation` (20), `share_restore_part` (21) and
+  `share_restore_attestation` (22).
+- `HubFrame` cases `vault_revision_notice` (19), `vault_lineage` (20),
+  `backup_inventory_request` (21), `backup_round_start` (22), `share_backups` (23),
+  `share_restore_request` (24), `share_restore_bundle` (25), `own_decisions` (26) and
+  `backup_round_result` (27).
+- `AccountManifest.base_key_epoch` (7): the hub's unsigned statement of the certified key
+  epoch a transfer starts from. No signature or hash covers it, and the signer treats it
+  as evidence of nothing.
+- README section on the stream message size limit (4 MiB unless a deployment configures
+  another), with the largest legal size of each new frame.
 
 ### Changed
 
@@ -66,12 +102,30 @@ previous contract cannot complete a handshake with a peer built from this one.
   value as unknown. Where a value decides whether to sign, unknown means refusing that
   operation only; the session continues. `ProtocolError.code` and
   `SignerBundleResult.error` still reject 0.
+- `VaultInvitation` may carry a manifest of any depth: layout 2 of the core vault
+  manifest, where a later version is a manifest with a larger sequence.
+- `AccountCertificate` and `CertificateAcceptance` carry layout 2 of the core account
+  certificate.
+- `AccountManifest` also announces a transfer of an existing account (key epoch above
+  zero), which never starts key generation. It gains the message rule
+  `base_key_epoch_below_key_epoch`: `base_key_epoch` is 0 when `key_epoch` is 0, and below
+  `key_epoch` otherwise. A message without the new field has `base_key_epoch` 0 and
+  stays valid, so every previously valid `AccountManifest` is still valid. No validation
+  rule of an existing message or field is tightened.
+- `CeremonyAbort` also closes a transfer attempt. `AccountClosed` does not apply to
+  transfers: it never ends a transfer of an active account.
 
 - Allow an explicit immutable commit compatibility baseline through `BASELINE_REF`;
   retain strict release-tag fallback and fail on unavailable requested baselines.
 - Update development Go to 1.27.4, gRPC to 1.85.0, and Protovalidate to 1.4.1,
   without raising the consumer Go minimum.
 - Document the protocol and contributor commands in English and add repository-local CI.
+
+### Deprecated
+
+- `SignerFrame.dkg_attestation` (6) and `DKGAttestation`: signers send `key_attestation`
+  (14), and a hub answers a `dkg_attestation` frame as unsupported. The number will be
+  reserved in a later release.
 
 ## [0.7.0] - 2026-10-11
 
