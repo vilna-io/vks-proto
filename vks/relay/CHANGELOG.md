@@ -52,11 +52,15 @@ previous contract cannot complete a handshake with a peer built from this one.
 - `signer_replacement.proto`, the ninth schema file, with the frames for vault revision,
   share backups and share restore. A signer announces the capabilities
   `vault.revise.v1`, `account.backup.v1` and `account.restore.v1` when its build handles
-  them. See "Signer replacement" in the README for each frame's sender and the
-  receiver's duties.
+  them; the hub sends each capability's frames only to a signer that announced it. A
+  capability is an advertisement, never an authorization. `key_attestation` and layout-2
+  manifests and certificates are not gated by a capability. See "Signer replacement" in
+  the README for each frame's sender and the receiver's duties.
   - Vault revision: `SignedVaultDecision`, `VaultVersion`, `VaultRevisionNotice` with the
     outcomes `accepted_by_all` (2), `rejected` (3), `expired_incomplete` (4),
-    `client_stopped` (5) and `proposed` (6), `VaultConflictReport`,
+    `client_stopped` (5) and `proposed` (6), carried by `VaultRevisionAccepted`,
+    `VaultRevisionRejected`, `VaultRevisionExpired`, `VaultRevisionStopped` and
+    `VaultRevisionProposed`; `VaultConflictReport`,
     `VaultLineageRequest`, `VaultLineage` (1 to 64 versions) and `OwnDecisions`. The
     outcome may be empty, and the reader then acts on nothing. `proposed` carries the
     unsigned proposed manifest only to participants the proposal removes, so that the
@@ -104,14 +108,14 @@ previous contract cannot complete a handshake with a peer built from this one.
   `SignerBundleResult.error` still reject 0.
 - `VaultInvitation` may carry a manifest of any depth: layout 2 of the core vault
   manifest, where a later version is a manifest with a larger sequence.
-- `AccountCertificate` and `CertificateAcceptance` carry layout 2 of the core account
-  certificate.
+- `AccountCertificate` may carry layout 2 of the core account certificate;
+  `CertificateAcceptance` then accepts that certificate's hash.
 - `AccountManifest` also announces a transfer of an existing account (key epoch above
   zero), which never starts key generation. It gains the message rule
   `base_key_epoch_below_key_epoch`: `base_key_epoch` is 0 when `key_epoch` is 0, and below
   `key_epoch` otherwise. A message without the new field has `base_key_epoch` 0 and
-  stays valid, so every previously valid `AccountManifest` is still valid. No validation
-  rule of an existing message or field is tightened.
+  stays valid, so every previously valid `AccountManifest` is still valid. The signer
+  replacement additions tighten no validation rule of an existing message or field.
 - `CeremonyAbort` also closes a transfer attempt. `AccountClosed` does not apply to
   transfers: it never ends a transfer of an active account.
 
