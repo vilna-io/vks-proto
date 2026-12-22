@@ -6,6 +6,7 @@ import "vks/relay/v1/control.proto";
 import "vks/relay/v1/mpc_relay.proto";
 import "vks/relay/v1/session.proto";
 import "vks/relay/v1/signer_catalogue.proto";
+import "vks/relay/v1/signer_replacement.proto";
 
 option features.default_symbol_visibility = STRICT;
 
@@ -20,7 +21,9 @@ export message SignerFrame {
     Heartbeat heartbeat = 2;
     VaultAcceptance vault_acceptance = 3;
     RelayEnvelope mpc_relay = 4;
-    DKGAttestation dkg_attestation = 6;
+    // Deprecated: signers send key_attestation. A Hub answers a dkg_attestation frame as
+    // unsupported. The number will be reserved in a later release.
+    DKGAttestation dkg_attestation = 6 [deprecated = true];
     ActivationAttestation activation_attestation = 7;
     CertificateAcceptance certificate_acceptance = 8;
     TransactionApproval transaction_approval = 9;
@@ -28,6 +31,15 @@ export message SignerFrame {
     TransactionResult transaction_result = 11;
     RelayAccepted relay_accepted = 12;
     SignerBundleRequest signer_bundle_request = 13;
+    KeyAttestation key_attestation = 14;
+    VaultConflictReport vault_conflict_report = 15;
+    VaultLineageRequest vault_lineage_request = 16;
+    RecoveryKeyAnnouncement recovery_key_announcement = 17;
+    BackupInventory backup_inventory = 18;
+    ShareBackup share_backup = 19;
+    BackupAttestation backup_attestation = 20;
+    ShareRestorePart share_restore_part = 21;
+    ShareRestoreAttestation share_restore_attestation = 22;
   }
 }
 
@@ -53,5 +65,14 @@ export message HubFrame {
     CeremonyAbort ceremony_abort = 16;
     SignerBundleResult signer_bundle_result = 17;
     UpdateRequired update_required = 18;
+    VaultRevisionNotice vault_revision_notice = 19;
+    VaultLineage vault_lineage = 20;
+    BackupInventoryRequest backup_inventory_request = 21;
+    BackupRoundStart backup_round_start = 22;
+    ShareBackups share_backups = 23;
+    ShareRestoreRequest share_restore_request = 24;
+    ShareRestoreBundle share_restore_bundle = 25;
+    OwnDecisions own_decisions = 26;
+    BackupRoundResult backup_round_result = 27;
   }
 }

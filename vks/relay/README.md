@@ -74,7 +74,39 @@ The schema only grows. Fields, frame cases, enum values and operations are added
 - Unknown fields are preserved by the Protobuf runtime.
 - `ProtocolError.code` and `SignerBundleResult.error` still reject 0 (unspecified).
 - `SignerBundleResult.outcome` may be empty. An empty outcome means the lookup failed in a way this reader does not know. The signer treats the request as failed and may request again.
+- `VaultRevisionNotice.outcome` may be empty. An unset outcome and one the reader does not recognise mean the same: the signer acts on nothing. `proposed` is a recognised outcome, but it is evidence of nothing: it only lets the signer's operator record the signer's removal, as described in [Signer replacement](#signer-replacement).
+- Unsigned routing fields never override the signed artifact they accompany. Account, vault, round, attempt, seat and hash fields next to an artifact tell the receiver where the frame belongs. The receiver takes these values from the verified artifact; a routing field that disagrees with it changes nothing, and some frames are refused for it, as [Signer replacement](#signer-replacement) describes.
+- `AccountManifest.base_key_epoch` is unsigned. No signature or hash covers it, and the core `AccountManifest` does not contain it.
+- `SignerFrame.dkg_attestation` (6) and `DKGAttestation` are deprecated. Signers send `key_attestation` (14). A hub built to this contract answers a `dkg_attestation` frame with `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE`.
 - A field may be added additively only outside a signed body. A new signed field changes the body layout, which an older peer cannot verify, so it needs a new `protocol_version`.
+
+## Message size
+
+Every frame must fit the receiver's message size limit: 4 MiB (4,194,304 bytes) unless a deployment configures another. A larger frame fails the receive at the transport, which ends the stream, not only that frame. Because every frame is bounded by that limit, fields that carry an exact signed artifact have no per-field maximum: a per-field maximum would freeze artifact sizes into the wire contract. The artifact decoders of the [vks-core](https://github.com/vilna-io/vks-core) library bound most of these artifacts; the account certificate and the address inside a key attestation have no byte bound there and are limited by the transport alone. `ShareBackup.canonical` is the exception, at most 270,336 bytes.
+
+The largest legal size of each new frame under the schema's count and length rules is below. A figure marked "schema" follows from the schema alone. A figure marked "core" also depends on the largest artifact the core decoders accept; a vault manifest of five participants is at most about 1.33 KB. A figure marked "estimate" rests on an artifact with no exact byte bound: the account certificate, dominated by a lineage of up to 64 versions, is taken as about 0.3 MB, an account manifest as a few KB, and the address in a key attestation as at most 128 bytes. Every figure is approximate, and sizes are given in the unit that reads most naturally for each.
+
+| Frame | Largest legal size | Basis |
+| --- | --- | --- |
+| `VaultLineageRequest`, `BackupInventoryRequest` | 18 B | schema |
+| `ShareRestoreAttestation` | about 0.4 KB | core |
+| `KeyAttestation` | about 0.62 KB | estimate |
+| `BackupAttestation` | about 0.9 KB | core |
+| `RecoveryKeyAnnouncement` | about 1.7 KB | core |
+| `VaultRevisionNotice` | about 2.45 KB | core |
+| `VaultConflictReport` | about 4.9 KB | core |
+| `BackupRoundResult` | about 5.1 KB | core |
+| `BackupInventory` (one page) | about 150.6 KB | schema |
+| `VaultLineage` | about 157 KB | core |
+| `ShareBackup` | about 270.4 KB | schema |
+| `ShareRestorePart` | about 275 KB with its copy, about 4.5 KB without | core |
+| `BackupRoundStart` | about 0.31 MB with a certificate, about 9 KB without | estimate |
+| `ShareRestoreRequest` | about 0.31 MB with a certificate | estimate |
+| `ShareRestoreBundle` | about 0.59 MB | estimate |
+| `ShareBackups` | about 1.29 MiB | schema |
+| `OwnDecisions` | about 1.88 MiB | core |
+
+A complete backup listing can span up to 256 pages, about 38.5 MB in all; each page is a frame of its own. `AccountManifest.base_key_epoch` adds at most 11 bytes to an existing frame.
 
 ## Signed identities and unsigned metadata
 
@@ -84,7 +116,7 @@ The canonical encodings of the signed bodies are defined by the [vks-core](https
 - `HubHelloBody` signs `HubHello.hub_release_version` and all six `SupportStatus` fields: `state`, `latest_release`, `supported_until_unix_ms`, `update_required`, `reason` and `detail`.
 - `UpdateRequired` is a signed body of its own. It signs `hub_id`, `signer_id`, `hello_nonce`, `minimum_release`, `reason`, `detail` and `sent_at_unix_ms`.
 
-`SignerHello.backend_descriptors` (field 12) reports all supported MPC backends through `suite`, `curve`, `backend`, and `version`. This diagnostic array is unsigned and outside `SignerHelloBody`. Each hello replaces the previous array rather than merging or accumulating entries. Participants must announce a backend supporting the account's address format before a DKG attempt is created. `HubHello` does not acknowledge these descriptors. The signed DKG attestation checked against the manifest remains the binding cryptographic check; metadata cannot substitute for it. The former singular descriptor field 10 is reserved, not reused.
+`SignerHello.backend_descriptors` (field 12) reports all supported MPC backends through `suite`, `curve`, `backend`, and `version`. This diagnostic array is unsigned and outside `SignerHelloBody`. Each hello replaces the previous array rather than merging or accumulating entries. Participants must announce a backend supporting the account's address format before a DKG attempt is created. `HubHello` does not acknowledge these descriptors. The signed key attestation checked against the manifest remains the binding cryptographic check; metadata cannot substitute for it. The former singular descriptor field 10 is reserved, not reused.
 
 `SignerHello.name` (field 11) is unsigned display metadata outside `SignerHelloBody`. The authenticated session identifies its sender, but the name carries no authentication authority. `HubHello.signer_name` (field 8) returns the catalogue name, or empty if none is held; `signer_name_status` (field 9) reports unspecified, accepted, or conflict; a receiver reads other values as unknown. A case-insensitive conflict with another enrolled signer's name leaves the existing catalogue entry unchanged. Enrollment, DKG, and signing decisions must not depend on display names.
 
@@ -92,10 +124,76 @@ The canonical encodings of the signed bodies are defined by the [vks-core](https
 
 `RelayStored` and `RelayAccepted` carry `message_id` and `attempt_id` at fields 1 and 2. Their frame cases remain `HubFrame.relay_stored = 12` and `SignerFrame.relay_accepted = 12`. Storage and admission acknowledgements have distinct meanings; a generic acknowledgement must not replace them.
 
-`AccountClosed` announces that a non-active account is failed, expired, or aborted. It carries `account_id`, `account_manifest_hash` (ASCII `sha256:<lowercase hex>`), and `reason`, without a close timestamp. Repeated announcements for an already terminal account are idempotent and answered with silence. Closing an active account, or control that would advance a terminal account, produces `PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID`.
+`AccountClosed` announces that a non-active account is failed, expired, or aborted. It carries `account_id`, `account_manifest_hash` (ASCII `sha256:<lowercase hex>`), and `reason`, without a close timestamp. Repeated announcements for an already terminal account are idempotent and answered with silence. Closing an active account, or control that would advance a terminal account, produces `PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID`. `AccountClosed` does not end a transfer of an active account; `CeremonyAbort` does.
 
-`CeremonyAbort` announces that one DKG, activation, or signing attempt has ended. It carries only `attempt_id`, `account_id`, and `account_manifest_hash`; the signer records its own terminal reason. The announcement is idempotent, derived from committed state, and repeated only until that attempt's deadline. `ActivationRequest.attempt_deadline_unix_ms` is the activation attempt's own deadline, not the parent account-manifest window.
+`CeremonyAbort` announces that one DKG, transfer, activation, or signing attempt has ended. It carries only `attempt_id`, `account_id`, and `account_manifest_hash`; the signer records its own terminal reason. The announcement is idempotent, derived from committed state, and repeated only until that attempt's deadline. `ActivationRequest.attempt_deadline_unix_ms` is the activation attempt's own deadline, not the parent account-manifest window.
 
 `PROTOCOL_ERROR_CODE_INTENT_INVALID` is a terminal refusal of an announced intent invalid for the account's chain family. Redelivery must not trigger further signing work.
 
-Upgrade receivers before sending newly introduced frame cases such as `account_closed`, `ceremony_abort` or `update_required`: FILE compatibility alone does not guarantee that an older application can map and process an unknown oneof payload. A receiver built to the reading rules above answers an unknown case with `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE`; an older one may still fail on it.
+Upgrade receivers before sending newly introduced frame cases such as `account_closed`, `ceremony_abort`, `update_required` or the [signer replacement](#signer-replacement) cases (`SignerFrame` 14 to 22, `HubFrame` 19 to 27): FILE compatibility alone does not guarantee that an older application can map and process an unknown oneof payload. A receiver built to the reading rules above answers an unknown case with `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE`; an older one may still fail on it.
+
+## Signer replacement
+
+The frames in `signer_replacement.proto` let a vault change its composition, keep encrypted backups of each seat's share, and restore a seat's share on a new signer without generating a new account key. The signed artifacts they carry and the checks on them are defined by the [vks-core](https://github.com/vilna-io/vks-core) library. A receiver verifies every signed artifact itself. The other fields of these frames are unsigned.
+
+Terms used here and in the schema comments:
+
+- A vault **version** is one exact canonical core `VaultManifest`. The versions of a vault form its lineage from depth 0; each later version names its previous one. A signer treats a version as **final** only when both hold: it has itself verified the acceptance of every participant of that version, under the identity key whose fingerprint the version records for that participant; and the version follows, through a lineage the signer verified itself, from the signer's own current final version of that vault, or, for a signer that holds none yet, from a version or vault hash it trusts by other means, with every step a valid successor. A version that only carries valid acceptances of its own participants proves nothing about the vault it claims to continue.
+- A **seat** is a place in the vault's access rule, named `urn:vks:seat:<uuid>`, or `urn:vks:signer:<uuid>` for a seat inherited from a vault created before versions existed. The seat's **holder** is the signer a version assigns to it.
+- The **client** is the party that decides a vault's composition. It asks the hub for a new version and may stop a revision.
+- A signer's **managers** are the people who decide on that signer's behalf, for example whether it accepts or rejects a proposed version.
+- A signer's **operator** is the person who runs the signer node.
+
+A signer announces `vault.revise.v1`, `account.backup.v1` and `account.restore.v1` in its hello when its build handles vault revision, share backups and share restore. The hub sends the hub frames of a row below only to a signer that announced the row's capability, and a signer sends the signer frames of a row only if it announced it. A capability is an advertisement, never an authorization: it grants nothing and relaxes no check.
+
+| Capability | Hub frames | Signer frames |
+| --- | --- | --- |
+| `vault.revise.v1` | `vault_invitation` (3) for a later version (sequence above 0), `vault_revision_notice` (19), `vault_lineage` (20) | `vault_conflict_report` (15), `vault_lineage_request` (16) |
+| `account.backup.v1` | `backup_inventory_request` (21), `backup_round_start` (22), `share_backups` (23), `backup_round_result` (27) | `recovery_key_announcement` (17), `backup_inventory` (18), `share_backup` (19), `backup_attestation` (20) |
+| `account.restore.v1` | `account_manifest` (4) for a transfer (key epoch above 0), `share_restore_request` (24), `share_restore_bundle` (25) | `share_restore_part` (21), `share_restore_attestation` (22) |
+
+The hub sends `own_decisions` (26) to a signer that announced `vault.revise.v1` or `account.backup.v1`.
+
+No capability gates `key_attestation` (14), a layout-2 first version (sequence 0) in `vault_invitation` (3), or layout-2 certificates in `account_certificate` (9) and the acceptances of them. They come with the release of this contract that defines them, and every signer built to it handles them.
+
+Apart from its own decision on a proposed version, a signer signs nothing on a version that is not final for it. Identity keys that arrive with signed decisions and attestations are checked against the identity fingerprint the relevant version records for that signer before any signature is verified. Where a frame carries no identity key (`RecoveryKeyAnnouncement`, `ShareBackup` and `ShareRestorePart`), the receiver takes the signer's key from the signed decisions of a lineage it verified itself, or from a signer catalogue lookup (`SignerFrame.signer_bundle_request` (13) and `HubFrame.signer_bundle_result` (17)), and checks it against the identity fingerprint its own version records for that signer before it verifies the signature. The hub holds no key that opens a share backup or a restore part: backups are encrypted to the round's recovery keys, and a restore part is sealed so that only the seat's new holder can open it.
+
+Every deadline in these frames (`round_deadline_unix_ms`, `attempt_deadline_unix_ms`) is required and greater than 0.
+
+This revision of the contract does not define when `key_attestation`, `own_decisions` and `recovery_key_announcement` are sent, how a signer answers a `BackupRoundStart` it refuses or an invalid copy inside `ShareBackups`, how a new holder answers a `ShareRestoreBundle` it cannot match to a restore it expects, how the hub answers a lineage request for a vault it does not know, or how inventory pages are matched to the request they answer.
+
+### Vault revision
+
+- `HubFrame.vault_invitation` (3) may carry any version of a vault. A later version is a manifest with a larger sequence and a link to its previous version.
+- `HubFrame.vault_lineage` (20) carries every version of one vault, depth 0 first, always complete. The hub sends it to a new participant before a proposal, on connect, and in answer to `SignerFrame.vault_lineage_request` (16). The receiver verifies the whole chain. It also checks that the first version matches a version or vault hash it already trusts and that the last version is the current one it expects, because every prefix of a genuine lineage verifies too. A first version whose manifest uses layout 1 carries no acceptances.
+- `HubFrame.vault_revision_notice` (19) is the hub's statement of where a proposed version stands. It goes to the version's participants and to the participants of the previous version that the version removes, and it is repeated on connect. The outcomes are:
+  - `accepted_by_all`: every participant's acceptance. The receiver verifies each one, and treats the version as final only as defined above.
+  - `rejected`: the rejections that ended the version. A signer acts on a rejection only after it has verified that it is a rejection of this version's hash, signed by a participant of this version under the identity key whose fingerprint the version records for that participant. An unverified rejection changes nothing; in particular, it does not release the signer's own acceptance.
+  - `expired_incomplete`: the version expired before every participant accepted it. It carries the acceptances the hub holds. It is a hub statement, only a precondition for a signer's managers to revoke the signer's acceptance, and never evidence that the version is final.
+  - `client_stopped`: the client stopped the revision. It is the hub's statement and never evidence that the version is or is not final. It asks participants that have not decided to reject the version and does not withdraw a version that every participant accepted.
+  - `proposed`: the proposed version itself, unsigned. It goes only to participants of the previous version that the proposal removes, so that the operator of such a signer can record its removal. The signer accepts that record only if the hash the operator entered equals the hash of this manifest, the manifest's previous version is the signer's current one, the version is not withdrawn, and the signer holds no other live acceptance or record on that previous version. It is never a decision, never evidence of acceptance or finality, and never makes the signer act on the version.
+- `SignerFrame.vault_conflict_report` (15) is a signer's unsigned report of two versions of one vault at the same depth. The proof is the signed decisions inside: `own_version` is the reporter's final version at that depth, and `conflicting_version` is a version withdrawn for the reporter, with all its acceptances.
+- `HubFrame.own_decisions` (26) returns to a signer its own signed vault decisions and recovery key announcements for one vault. The signer verifies each under its own identity key and ignores any it did not make. The list may be incomplete: a missing entry is never evidence that the signer did not make it. A signer that cannot account for its own past decisions by other means does not sign a new acceptance or announce a new recovery key issue on the strength of this list alone.
+
+### Share backups
+
+- `SignerFrame.recovery_key_announcement` (17) carries a seat holder's signed announcement of its newest recovery key for one vault, with the issues it still holds.
+- `HubFrame.backup_round_start` (22) asks the holders of one version to back up the share of one account, encrypted to the recovery keys it carries. `account_id`, `round_id` and `vault_hash` are the hub's unsigned statement. A signer takes part only when `vault_hash` is the hash of its own current final version of the vault, and refuses a round for any other version, because whoever names the version chooses who can decrypt the copies. The receiver verifies every announcement and builds the recovery key set for its own version from them before it encrypts anything, never from a version or key set the frame implies. Announcements can be replayed, so the receiver refuses the round if, for any signer, the set holds an announcement older than the newest one it has seen from that signer, or a different key under an issue number it has already seen. The account certificate is present for a signer that does not hold the account's state or holds an older one; the receiver verifies it as a final certificate, with its acceptances, and requires it to lie on its own chain of final versions.
+- `SignerFrame.share_backup` (19) carries one holder's signed, encrypted backup of the share of its own seat in one round.
+- `HubFrame.share_backups` (23) delivers a round's backups to the holders of the round's version. The receiver checks every copy against the round before it stores or attests anything. A frame carries at most one copy per seat. The seat is named only inside each copy, so the receiver checks this itself: if a frame holds two validly signed copies for one seat, it keeps neither of them.
+- `SignerFrame.backup_attestation` (20) is a holder's signed statement that it received and verified the copies of one round.
+- `HubFrame.backup_round_result` (27) delivers every holder's attestation of one round, each with the holder's identity key. The hub sends it once it holds an attestation from every holder. A round counts as confirmed only if the core round confirmation check passes over these attestations, never on the strength of the frame's `vault_hash` or `key_set_hash`.
+- `HubFrame.backup_inventory_request` (21) asks a signer for the copies it holds for one vault. The signer answers with `SignerFrame.backup_inventory` (18) pages numbered from 0 to `page_count` - 1, with at most 1,024 entries per page and at most 256 pages. A signer that holds no copies sends one empty page: page 0 of 1. The listing is unsigned and states only what the signer reports to hold; it is never evidence that a copy exists or is valid. A receiver discards the whole listing if a page's `page_count` differs from the first page's, and stops waiting for missing pages at its own deadline.
+
+### Share restore
+
+- `HubFrame.account_manifest` (4) also announces a transfer of an existing account: a key epoch above zero never starts key generation, and key epoch zero is refused for an account the signer already knows. `base_key_epoch` (7) is the hub's unsigned statement of the certified key epoch a transfer starts from. It is zero with key epoch zero and below the key epoch otherwise. The signer checks it against the certificate it holds for that key epoch and treats it as evidence of nothing.
+- `HubFrame.share_restore_request` (24) asks a seat holder for its part in restoring the share of another seat for that seat's new holder. `manifest_canonical` is the exact canonical core `AccountManifest` of the account's new state; the other fields are the hub's unsigned statement. The receiver decides from its own state whether to answer with its part or a refusal, and refuses a request whose `account_id` differs from the account manifest's. `backup_hash` selects one of the copies the signer holds for the seat; with `include_backup` the signer also returns that copy. The account certificate is present for a signer that does not hold the account's state; the receiver verifies it as a final certificate, with its acceptances, and requires it to lie on its own chain of final versions. The receiver seals its part only to the encryption key its own current version records for the seat's holder, never to a key the request implies.
+- `SignerFrame.share_restore_part` (21) answers the request with the signed part, which only the seat's new holder can open, or with a refusal. It carries the requested copy only when the request asked for it and the part is not a refusal.
+- `HubFrame.share_restore_bundle` (25) gives the seat's new holder the account's current certificate, the seat's backup copy and the other holders' parts. The receiver verifies the certificate as a final certificate, with its acceptances, and verifies the copy. Before it uses any part, it checks that every part names this bundle's account manifest, the hash of this bundle's copy, the same attempt and seat, the receiver itself as the signer the part is for, and the receiver's own current final version. It also checks that the signer of every part holds another seat of that version and signed under the identity key whose fingerprint that version records, and that no part is a refusal. If a part is a refusal, the receiver uses none of the bundle's parts. A part inside a bundle carries no copy; the schema refuses one that does. For a bundle of a restore the receiver itself expects, one whose `account_id`, `attempt_id` and account manifest match a transfer it received in `account_manifest` (4) and whose seat its own final version gives to it, the receiver answers with a `ShareRestoreAttestation` that names that restore as the receiver recorded it, never with values taken from the bundle's unsigned fields: the restored share, or a refusal, with `parts_inconsistent` when the parts fail these checks, include a refusal or do not decrypt the copy, `backup_invalid` when the copy does not verify or is not the one the restore names, and `certificate_invalid` when the certificate does not verify or the restored share is not the one it records for the seat. It signs no attestation for a bundle it cannot match to such a restore.
+- `SignerFrame.share_restore_attestation` (22) is the new holder's signed statement that it restored the seat's share, with the public part of the restored share, or why it did not.
+
+### Keys and certificates
+
+- `SignerFrame.key_attestation` (14) carries a seat holder's signed statement about the account key it holds a share of, with the public part of its share and how it obtained the share. It replaces `dkg_attestation`. Receivers check the identity key inside against the fingerprint the version records for that signer before they verify the signature.
+- `AccountCertificate` may carry certificate layout 2 of the core library, which includes the vault's lineage and the holders' key attestations. `CertificateAcceptance` then accepts that certificate's hash; the acceptance itself keeps its layout. A transfer attempt ends with `CeremonyAbort` like any other attempt; `AccountClosed` does not apply to it.

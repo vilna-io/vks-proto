@@ -1,0 +1,3 @@
+# vks.relay.v1.ShareBackups
+# Structural fixture only: opaque canonical bytes are verified by applications.
+account_id: "1234567890123456" round_id: "1234567890123456" vault_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" backups: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"}

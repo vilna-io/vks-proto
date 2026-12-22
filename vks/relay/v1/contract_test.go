@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 const packageName protoreflect.FullName = "vks.relay.v1"
@@ -65,6 +67,15 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		11: "transaction_result",
 		12: "relay_accepted",
 		13: "signer_bundle_request",
+		14: "key_attestation",
+		15: "vault_conflict_report",
+		16: "vault_lineage_request",
+		17: "recovery_key_announcement",
+		18: "backup_inventory",
+		19: "share_backup",
+		20: "backup_attestation",
+		21: "share_restore_part",
+		22: "share_restore_attestation",
 	})
 	assertReservedNumber(t, "SignerFrame", 5)
 
@@ -84,6 +95,15 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		16: "ceremony_abort",
 		17: "signer_bundle_result",
 		18: "update_required",
+		19: "vault_revision_notice",
+		20: "vault_lineage",
+		21: "backup_inventory_request",
+		22: "backup_round_start",
+		23: "share_backups",
+		24: "share_restore_request",
+		25: "share_restore_bundle",
+		26: "own_decisions",
+		27: "backup_round_result",
 	})
 	assertReservedNumber(t, "HubFrame", 6)
 	assertReservedNumber(t, "HubFrame", 7)
@@ -95,6 +115,27 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 16, "CeremonyAbort")
 
 	assertOneofCaseTargetsMessage(t, "HubFrame", 18, "UpdateRequired")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 15, "VaultConflictReport")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 16, "VaultLineageRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 19, "VaultRevisionNotice")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 20, "VaultLineage")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 17, "RecoveryKeyAnnouncement")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 18, "BackupInventory")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 19, "ShareBackup")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 20, "BackupAttestation")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 21, "BackupInventoryRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 22, "BackupRoundStart")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 23, "ShareBackups")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 26, "OwnDecisions")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 27, "BackupRoundResult")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 14, "KeyAttestation")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 21, "ShareRestorePart")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 22, "ShareRestoreAttestation")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 24, "ShareRestoreRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 25, "ShareRestoreBundle")
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -165,6 +206,7 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			4: {"manifest_canonical", protoreflect.BytesKind, false},
 			5: {"key_epoch", protoreflect.Uint64Kind, false},
 			6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
+			7: {"base_key_epoch", protoreflect.Uint64Kind, false},
 		},
 		"DKGAttestation": {
 			1: {"canonical", protoreflect.BytesKind, false},
@@ -339,7 +381,7 @@ func TestHeartbeatIsBoundToTheCurrentSignerSession(t *testing.T) {
 	})
 }
 
-func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *testing.T) {
+func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *testing.T) {
 	t.Parallel()
 
 	wantFiles := []string{
@@ -349,6 +391,7 @@ func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *tes
 		"vks/relay/v1/signer_catalogue.proto",
 		"vks/relay/v1/signer_enrollment_service.proto",
 		"vks/relay/v1/signer_relay_service.proto",
+		"vks/relay/v1/signer_replacement.proto",
 		"vks/relay/v1/signer_support_service.proto",
 		"vks/relay/v1/stream.proto",
 	}
@@ -389,12 +432,48 @@ func TestCandidateContainsExactlyEightConcernSchemasAndNoForbiddenSurface(t *tes
 	for _, frame := range []string{"HubFrame", "SignerFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
 		for index := 0; index < fields.Len(); index++ {
-			name := strings.ToLower(string(fields.Get(index).Name()))
-			for _, forbidden := range []string{"enroll", "recover", "refresh", "reshare", "backup", "capabilit", "activity", "ack", "group"} {
-				if strings.Contains(name, forbidden) {
-					t.Errorf("%s has forbidden stream field %s", frame, name)
-				}
+			if name := string(fields.Get(index).Name()); forbiddenFrameFieldName(name) {
+				t.Errorf("%s has forbidden stream field %s", frame, name)
 			}
+		}
+	}
+}
+
+// forbiddenFrameFieldName reports whether a stream frame field name contains a forbidden
+// substring and is not one of the allowed frame fields.
+func forbiddenFrameFieldName(name string) bool {
+	name = strings.ToLower(name)
+	// Frame fields that carry the replacement surface by name. Everything else keeps every forbidden substring.
+	allowed := map[string]bool{
+		"recovery_key_announcement": true, "backup_inventory": true, "backup_inventory_request": true,
+		"backup_round_start": true, "backup_round_result": true, "share_backup": true,
+		"share_backups": true, "backup_attestation": true,
+	}
+	if allowed[name] {
+		return false
+	}
+	for _, forbidden := range []string{"enroll", "recover", "refresh", "reshare", "backup", "capabilit", "activity", "ack", "group"} {
+		if strings.Contains(name, forbidden) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestGuardStillForbidsOtherBackupAndRecoveryNames(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"backup_request", "recover_share", "relay_ack", "backup_ack", "refresh_shares"} {
+		if !forbiddenFrameFieldName(name) {
+			t.Errorf("frame field name %s is allowed, want forbidden", name)
+		}
+	}
+	for _, name := range []string{
+		"recovery_key_announcement", "backup_inventory", "backup_inventory_request", "backup_round_start",
+		"backup_round_result", "share_backup", "share_backups", "backup_attestation",
+	} {
+		if forbiddenFrameFieldName(name) {
+			t.Errorf("frame field name %s is forbidden, want allowed", name)
 		}
 	}
 }
@@ -674,6 +753,40 @@ func assertFields(t *testing.T, messageName string, want map[protoreflect.FieldN
 		if field.Cardinality() == protoreflect.Repeated != contract.repeated {
 			t.Errorf("%s.%s repeated = %t, want %t", messageName, field.Name(), field.Cardinality() == protoreflect.Repeated, contract.repeated)
 		}
+	}
+}
+
+// TestDKGAttestationFrameCaseIsDeprecated checks that the older attestation frame case
+// stays on the wire, with its number and message, but is marked deprecated: signers send
+// key_attestation instead.
+func TestDKGAttestationFrameCaseIsDeprecated(t *testing.T) {
+	t.Parallel()
+
+	field := messageDescriptor(t, "SignerFrame").Fields().ByName("dkg_attestation")
+	if field == nil {
+		t.Fatal("SignerFrame.dkg_attestation is missing")
+	}
+	if field.Number() != 6 {
+		t.Errorf("SignerFrame.dkg_attestation number = %d, want 6", field.Number())
+	}
+	if !isDeprecated(field.Options()) {
+		t.Error("SignerFrame.dkg_attestation is not deprecated")
+	}
+	if !isDeprecated(messageDescriptor(t, "DKGAttestation").Options()) {
+		t.Error("DKGAttestation is not deprecated")
+	}
+}
+
+// isDeprecated reports the deprecated option of a field or message without naming the
+// generated deprecated accessors.
+func isDeprecated(options proto.Message) bool {
+	switch typed := options.(type) {
+	case *descriptorpb.FieldOptions:
+		return typed.GetDeprecated()
+	case *descriptorpb.MessageOptions:
+		return typed.GetDeprecated()
+	default:
+		return false
 	}
 }
 
