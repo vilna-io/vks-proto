@@ -53,9 +53,11 @@ previous contract cannot complete a handshake with a peer built from this one.
   share backups and share restore. A signer announces the capabilities
   `vault.revise.v1`, `account.backup.v1` and `account.restore.v1` when its build handles
   them; the hub sends each capability's frames only to a signer that announced it. A
-  capability is an advertisement, never an authorization. `key_attestation` and layout-2
-  manifests and certificates are not gated by a capability. See "Signer replacement" in
-  the README for each frame's sender and the receiver's duties.
+  capability is an advertisement, never an authorization. `key_attestation`, layout-2 first
+  vault versions and layout-2 certificates are not gated by a capability; an invitation to
+  a later vault version belongs to `vault.revise.v1`, and a transfer `AccountManifest` to
+  `account.restore.v1`. See "Signer replacement" in the README for each frame's sender
+  and the receiver's duties.
   - Vault revision: `SignedVaultDecision`, `VaultVersion`, `VaultRevisionNotice` with the
     outcomes `accepted_by_all` (2), `rejected` (3), `expired_incomplete` (4),
     `client_stopped` (5) and `proposed` (6), carried by `VaultRevisionAccepted`,

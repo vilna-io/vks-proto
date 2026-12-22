@@ -1695,7 +1695,7 @@ func (b0 HeldBackup_builder) Build() *HeldBackup {
 // under an issue number it has already seen. The account certificate is present for a
 // signer that does not hold the account's state or holds an older one; the receiver
 // verifies it itself as a final certificate, with its acceptances, and requires it to lie
-// on its own chain of accepted versions.
+// on its own chain of final versions.
 type BackupRoundStart struct {
 	state                          protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -2930,7 +2930,7 @@ func (b0 KeyAttestation_builder) Build() *KeyAttestation {
 // the signer holds for the seat; with include_backup the signer also returns that copy. The
 // account certificate is present for a signer that does not hold the account's state; the
 // receiver verifies it itself as a final certificate, with its acceptances, and requires it
-// to lie on its own chain of accepted versions. The receiver seals its part only to the
+// to lie on its own chain of final versions. The receiver seals its part only to the
 // encryption key its own current vault version records for the seat's holder, never to a
 // key this request implies, and answers with a ShareRestorePart: its part or its refusal.
 type ShareRestoreRequest struct {
@@ -3381,16 +3381,21 @@ func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
 // certificate itself as a final certificate, with its acceptances, and verifies the copy
 // itself. Before it uses any part, it checks that every part names this bundle's account
 // manifest, the hash of this bundle's backup, the same attempt and seat, the receiver
-// itself as the signer the part is for, and the receiver's own current accepted vault
-// version; that the signer of every part holds another seat of that version and signed
-// under the identity key whose fingerprint that version records; and that no part is a
-// refusal. If a part is a refusal, the receiver uses none of the bundle's parts. The
-// receiver uses only the bundle's backup: no part inside a bundle carries one. It answers
-// with a ShareRestoreAttestation: the restored share, or a refusal when it cannot use the
-// bundle, with parts_inconsistent when the parts fail these checks, include a refusal or do
-// not decrypt the backup, backup_invalid when the backup does not verify or is not the one
-// the restore names, and certificate_invalid when the certificate does not verify or the
-// restored share is not the one it records for the seat.
+// itself as the signer the part is for, and the receiver's own current final vault version;
+// that the signer of every part holds another seat of that version and signed under the
+// identity key whose fingerprint that version records; and that no part is a refusal. If a
+// part is a refusal, the receiver uses none of the bundle's parts. The receiver uses only
+// the bundle's backup: no part inside a bundle carries one.
+//
+// For a bundle of a restore the receiver itself expects, one whose account_id, attempt_id
+// and account manifest match a transfer it received in an AccountManifest and whose seat
+// its own final version gives to it, it answers with a ShareRestoreAttestation that names
+// that restore as the receiver recorded it, never with values taken from the bundle's
+// unsigned fields: the restored share, or a refusal, with parts_inconsistent when the parts
+// fail these checks, include a refusal or do not decrypt the backup, backup_invalid when
+// the backup does not verify or is not the one the restore names, and certificate_invalid
+// when the certificate does not verify or the restored share is not the one it records for
+// the seat. It signs no attestation for a bundle it cannot match to such a restore.
 type ShareRestoreBundle struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
