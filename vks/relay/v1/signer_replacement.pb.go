@@ -731,8 +731,9 @@ func (b0 VaultRevisionRejected_builder) Build() *VaultRevisionRejected {
 }
 
 // VaultRevisionExpired states that the version expired before every participant accepted
-// it, with the acceptances the Hub holds. It is only a precondition for a manager's
-// revocation of the version and never evidence that the version is final.
+// it, with the acceptances the Hub holds. It is only a precondition for a signer's managers
+// to revoke the signer's acceptance of the version, and never evidence that the version is
+// final.
 type VaultRevisionExpired struct {
 	state                  protoimpl.MessageState  `protogen:"opaque.v1"`
 	xxx_hidden_Acceptances *[]*SignedVaultDecision `protobuf:"bytes,1,rep,name=acceptances"`
@@ -792,9 +793,9 @@ func (b0 VaultRevisionExpired_builder) Build() *VaultRevisionExpired {
 	return m0
 }
 
-// VaultRevisionStopped states that the client stopped the revision. It asks participants
-// that have not decided to reject the version. It does not withdraw a version that every
-// participant accepted.
+// VaultRevisionStopped states that the client, the party that decides the vault's
+// composition, stopped the revision. It asks participants that have not decided to reject
+// the version. It does not withdraw a version that every participant accepted.
 type VaultRevisionStopped struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -840,11 +841,11 @@ func (b0 VaultRevisionStopped_builder) Build() *VaultRevisionStopped {
 
 // VaultRevisionProposed carries no decision: manifest_canonical is the proposed version
 // itself, unsigned. It goes only to participants of the previous version that the
-// proposal removes, so that the administrator of such a node can record the node's
-// removal. The node accepts that record only if the hash the administrator entered equals
-// the hash of this manifest, the manifest's previous version is the node's current one,
-// the version is not withdrawn, and the node holds no other live acceptance or record on
-// that previous version. It is never evidence of acceptance or finality and never makes
+// proposal removes, so that the operator of such a node can record the node's removal.
+// The node accepts that record only if the hash the operator entered equals the hash of
+// this manifest, the manifest's previous version is the node's current one, the version is
+// not withdrawn, and the node holds no other live acceptance or record on that previous
+// version. It is never evidence of acceptance or finality and never makes
 // the node act on the version.
 type VaultRevisionProposed struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`

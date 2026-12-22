@@ -6,7 +6,9 @@ import "buf/validate/validate.proto";
 
 option features.default_symbol_visibility = STRICT;
 
-// VaultInvitation carries an exact canonical core VaultManifest artifact.
+// VaultInvitation carries an exact canonical core VaultManifest artifact. The manifest may be
+// of any version of the vault: a later version is a manifest with a larger sequence and a
+// link to its previous version.
 export message VaultInvitation {
   bytes manifest_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -146,7 +148,7 @@ export message AccountCertificate {
 // AccountClosed is the hub's own statement that a non-active account is over: failed,
 // expired or aborted. Idempotent, derived from committed state, re-announced on connect and
 // on every reconciliation tick. A signer retires a provisioning account on it and refuses it
-// for an active one.
+// for an active one. It does not end a transfer of an active account: CeremonyAbort does.
 export message AccountClosed {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
@@ -167,7 +169,8 @@ export message AccountClosed {
 }
 
 // CeremonyAbort is the hub's own statement that one ceremony attempt is over -- expired,
-// replaced by a re-mint, or closed by a reported failure. Idempotent, derived from
+// replaced by a re-mint, or closed by a reported failure. A transfer attempt is closed the
+// same way. Idempotent, derived from
 // committed state, re-announced while the closed attempt's own deadline has not passed
 // and silent afterwards, because a signer closes the run on that same deadline itself.
 // It carries no reason: the hub states the fact, and the signer records its own terminal

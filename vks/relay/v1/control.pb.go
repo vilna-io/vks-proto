@@ -21,7 +21,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// VaultInvitation carries an exact canonical core VaultManifest artifact.
+// VaultInvitation carries an exact canonical core VaultManifest artifact. The manifest may be
+// of any version of the vault: a later version is a manifest with a larger sequence and a
+// link to its previous version.
 type VaultInvitation struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_ManifestCanonical []byte                 `protobuf:"bytes,1,opt,name=manifest_canonical,json=manifestCanonical"`
@@ -1122,7 +1124,7 @@ func (b0 AccountCertificate_builder) Build() *AccountCertificate {
 // AccountClosed is the hub's own statement that a non-active account is over: failed,
 // expired or aborted. Idempotent, derived from committed state, re-announced on connect and
 // on every reconciliation tick. A signer retires a provisioning account on it and refuses it
-// for an active one.
+// for an active one. It does not end a transfer of an active account: CeremonyAbort does.
 type AccountClosed struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -1272,7 +1274,8 @@ func (b0 AccountClosed_builder) Build() *AccountClosed {
 }
 
 // CeremonyAbort is the hub's own statement that one ceremony attempt is over -- expired,
-// replaced by a re-mint, or closed by a reported failure. Idempotent, derived from
+// replaced by a re-mint, or closed by a reported failure. A transfer attempt is closed the
+// same way. Idempotent, derived from
 // committed state, re-announced while the closed attempt's own deadline has not passed
 // and silent afterwards, because a signer closes the run on that same deadline itself.
 // It carries no reason: the hub states the fact, and the signer records its own terminal
