@@ -212,15 +212,18 @@ func (b0 VaultAcceptance_builder) Build() *VaultAcceptance {
 	return m0
 }
 
-// AccountManifest announces one Hub-minted DKG attempt for an account. It replaces
+// AccountManifest announces one Hub-minted attempt for an account: key generation with key
+// epoch zero, or a transfer of an existing account with a key epoch above zero. It replaces
 // CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
 // only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
 // valid initial share generation: it starts key generation and is refused for an account
-// the signer already knows. A key epoch above zero announces a transfer of an existing
-// account and never starts key generation; base_key_epoch then names the certified key
-// epoch the transfer starts from and is below key_epoch. With key epoch zero,
-// base_key_epoch is zero. The attempt deadline is capped by the account manifest's own
-// expiry.
+// the signer already knows. A key epoch above zero never starts key generation.
+//
+// base_key_epoch is the Hub's unsigned statement of the certified key epoch a transfer
+// starts from: below key_epoch for a transfer, zero with key epoch zero. No signature or
+// hash covers it, and the core AccountManifest does not contain it. The signer checks it
+// against the certificate it itself holds for that key epoch and treats it as evidence of
+// nothing. The attempt deadline is capped by the account manifest's own expiry.
 type AccountManifest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`

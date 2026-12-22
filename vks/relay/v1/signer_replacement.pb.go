@@ -1673,7 +1673,8 @@ func (b0 HeldBackup_builder) Build() *HeldBackup {
 // holds an announcement older than the newest one it has seen from that signer, or a
 // different key under an issue number it has already seen. The
 // account certificate is present for a signer that does not hold the account's state or
-// holds an older one; the receiver verifies it itself.
+// holds an older one; the receiver verifies it itself and requires it to lie on its own
+// chain of accepted versions.
 type BackupRoundStart struct {
 	state                          protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -2896,13 +2897,16 @@ func (b0 KeyAttestation_builder) Build() *KeyAttestation {
 
 // ShareRestoreRequest asks a seat holder for its part in restoring the share of another
 // seat, the one named here, for that seat's new holder. manifest_canonical is the exact
-// canonical core AccountManifest of the account's new state. backup_hash selects one of
-// the share backup copies the signer holds for the seat; with include_backup the signer
-// also returns that copy. The account certificate is present for a signer that does not
-// hold the account's state; the receiver verifies it itself. The receiver seals its part
-// only to the encryption key its own current vault version records for the seat's holder,
-// never to a key this request implies, and answers with a ShareRestorePart: its part or
-// its refusal.
+// canonical core AccountManifest of the account's new state. The other fields are the
+// Hub's unsigned statement and only route the request: the receiver decides from its own
+// state whether to answer with its part or a refusal, and refuses a request whose
+// account_id differs from the account manifest's. backup_hash selects one of the share
+// backup copies the signer holds for the seat; with include_backup the signer also
+// returns that copy. The account certificate is present for a signer that does not hold
+// the account's state; the receiver verifies it itself and requires it to lie on its own
+// chain of accepted versions. The receiver seals its part only to the encryption key its
+// own current vault version records for the seat's holder, never to a key this request
+// implies, and answers with a ShareRestorePart: its part or its refusal.
 type ShareRestoreRequest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -3200,9 +3204,10 @@ func (b0 ShareRestoreRequest_builder) Build() *ShareRestoreRequest {
 
 // ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a
 // seat holder's part in restoring another seat's share, sealed so that only that seat's
-// new holder can open it, or its refusal. backup is the share backup copy the request
-// selected; it is present only when the request asked for it and the part is not a
-// refusal.
+// new holder can open it, or its refusal. backup serves a part that a signer sends alone
+// in answer to a ShareRestoreRequest: it is the share backup copy the request selected,
+// present only when the request asked for it and the part is not a refusal. A part inside
+// a ShareRestoreBundle carries none.
 type ShareRestorePart struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -3342,10 +3347,15 @@ func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
 // ShareRestoreBundle delivers to a seat's new holder what it needs to restore the seat's
 // share: the account's current certificate, the seat's share backup copy and the parts
 // the other seat holders sent. manifest_canonical is the exact canonical core
-// AccountManifest of the account's new state. The fields only route the bundle: the
-// receiver verifies the certificate, the copy and every part itself, and checks that the
-// parts agree with one another and with its own seat, before it opens any of them. It
-// answers with a ShareRestoreAttestation.
+// AccountManifest of the account's new state. The fields only route the bundle. The
+// receiver verifies the certificate and the copy itself. Before it uses any part, it checks
+// that every part names this bundle's account manifest, the hash of this bundle's backup,
+// the same attempt and seat, the receiver itself as the signer the part is for, and the
+// receiver's own current accepted vault version; that the signer of every part holds
+// another seat of that version and signed under the identity key whose fingerprint that
+// version records; and that no part is a refusal. A bundle that contains a refusal is
+// discarded as a whole. The receiver uses only the bundle's backup: no part inside a
+// bundle carries one. It answers with a ShareRestoreAttestation.
 type ShareRestoreBundle struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -3551,11 +3561,12 @@ func (x *ShareRestoreBundle) ClearAttemptDeadlineUnixMs() {
 type ShareRestoreBundle_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	AccountId             []byte
-	AttemptId             []byte
-	ManifestCanonical     []byte
-	AccountCertificate    *AccountCertificate
-	Backup                *ShareBackup
+	AccountId          []byte
+	AttemptId          []byte
+	ManifestCanonical  []byte
+	AccountCertificate *AccountCertificate
+	Backup             *ShareBackup
+	// At most one part from each other seat: a vault has at most five seats.
 	Parts                 []*ShareRestorePart
 	AttemptDeadlineUnixMs *int64
 }
@@ -3858,7 +3869,7 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x121\n" +
-	"\x06backup\x18\x03 \x01(\v2\x19.vks.relay.v1.ShareBackupR\x06backupX\x02\"\xc4\x03\n" +
+	"\x06backup\x18\x03 \x01(\v2\x19.vks.relay.v1.ShareBackupR\x06backupX\x02\"\xb5\x04\n" +
 	"\x12ShareRestoreBundle\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
@@ -3873,7 +3884,8 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\x05parts\x18\x06 \x03(\v2\x1e.vks.relay.v1.ShareRestorePartB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x04R\x05parts\x12C\n" +
 	"\x18attempt_deadline_unix_ms\x18\a \x01(\x03B\n" +
-	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMsX\x02\"\x80\x01\n" +
+	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMs:o\xbaHl\x1aj\n" +
+	"\x15parts_carry_no_backup\x12.a part inside a bundle must not carry a backup\x1a!this.parts.all(p, !has(p.backup))X\x02\"\x80\x01\n" +
 	"\x17ShareRestoreAttestation\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +

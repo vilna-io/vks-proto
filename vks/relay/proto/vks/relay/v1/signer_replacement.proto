@@ -220,7 +220,8 @@ message HeldBackup {
 // holds an announcement older than the newest one it has seen from that signer, or a
 // different key under an issue number it has already seen. The
 // account certificate is present for a signer that does not hold the account's state or
-// holds an older one; the receiver verifies it itself.
+// holds an older one; the receiver verifies it itself and requires it to lie on its own
+// chain of accepted versions.
 export message BackupRoundStart {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
@@ -407,13 +408,16 @@ export message KeyAttestation {
 
 // ShareRestoreRequest asks a seat holder for its part in restoring the share of another
 // seat, the one named here, for that seat's new holder. manifest_canonical is the exact
-// canonical core AccountManifest of the account's new state. backup_hash selects one of
-// the share backup copies the signer holds for the seat; with include_backup the signer
-// also returns that copy. The account certificate is present for a signer that does not
-// hold the account's state; the receiver verifies it itself. The receiver seals its part
-// only to the encryption key its own current vault version records for the seat's holder,
-// never to a key this request implies, and answers with a ShareRestorePart: its part or
-// its refusal.
+// canonical core AccountManifest of the account's new state. The other fields are the
+// Hub's unsigned statement and only route the request: the receiver decides from its own
+// state whether to answer with its part or a refusal, and refuses a request whose
+// account_id differs from the account manifest's. backup_hash selects one of the share
+// backup copies the signer holds for the seat; with include_backup the signer also
+// returns that copy. The account certificate is present for a signer that does not hold
+// the account's state; the receiver verifies it itself and requires it to lie on its own
+// chain of accepted versions. The receiver seals its part only to the encryption key its
+// own current vault version records for the seat's holder, never to a key this request
+// implies, and answers with a ShareRestorePart: its part or its refusal.
 export message ShareRestoreRequest {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
@@ -448,9 +452,10 @@ export message ShareRestoreRequest {
 
 // ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a
 // seat holder's part in restoring another seat's share, sealed so that only that seat's
-// new holder can open it, or its refusal. backup is the share backup copy the request
-// selected; it is present only when the request asked for it and the part is not a
-// refusal.
+// new holder can open it, or its refusal. backup serves a part that a signer sends alone
+// in answer to a ShareRestoreRequest: it is the share backup copy the request selected,
+// present only when the request asked for it and the part is not a refusal. A part inside
+// a ShareRestoreBundle carries none.
 export message ShareRestorePart {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
@@ -466,11 +471,22 @@ export message ShareRestorePart {
 // ShareRestoreBundle delivers to a seat's new holder what it needs to restore the seat's
 // share: the account's current certificate, the seat's share backup copy and the parts
 // the other seat holders sent. manifest_canonical is the exact canonical core
-// AccountManifest of the account's new state. The fields only route the bundle: the
-// receiver verifies the certificate, the copy and every part itself, and checks that the
-// parts agree with one another and with its own seat, before it opens any of them. It
-// answers with a ShareRestoreAttestation.
+// AccountManifest of the account's new state. The fields only route the bundle. The
+// receiver verifies the certificate and the copy itself. Before it uses any part, it checks
+// that every part names this bundle's account manifest, the hash of this bundle's backup,
+// the same attempt and seat, the receiver itself as the signer the part is for, and the
+// receiver's own current accepted vault version; that the signer of every part holds
+// another seat of that version and signed under the identity key whose fingerprint that
+// version records; and that no part is a refusal. A bundle that contains a refusal is
+// discarded as a whole. The receiver uses only the bundle's backup: no part inside a
+// bundle carries one. It answers with a ShareRestoreAttestation.
 export message ShareRestoreBundle {
+  option (buf.validate.message).cel = {
+    id: "parts_carry_no_backup"
+    message: "a part inside a bundle must not carry a backup"
+    expression: "this.parts.all(p, !has(p.backup))"
+  };
+
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -485,6 +501,7 @@ export message ShareRestoreBundle {
   }];
   AccountCertificate account_certificate = 4 [(buf.validate.field).required = true];
   ShareBackup backup = 5 [(buf.validate.field).required = true];
+  // At most one part from each other seat: a vault has at most five seats.
   repeated ShareRestorePart parts = 6 [(buf.validate.field) = {
     repeated: {
       min_items: 1

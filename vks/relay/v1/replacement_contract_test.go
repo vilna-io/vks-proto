@@ -538,3 +538,17 @@ func TestShareRestoreBundleNeedsCertificateAndBackup(t *testing.T) {
 	// A part inside the bundle is validated like any other.
 	validateText(t, v, "ShareRestoreBundle", bundle+certificate+backup+` parts: {canonical: "opaque"}`, false)
 }
+
+// The bundle's backup is its only one: a part inside a bundle carries none, while a part
+// sent alone may carry the copy its request asked for.
+func TestShareRestoreBundlePartsCarryNoBackup(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const part = `canonical: "opaque" identity_signature: ` + validSig
+	bundle := `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
+		` account_certificate: ` + validCertificate + ` backup: ` + validBackup + ` attempt_deadline_unix_ms: 1`
+	validateText(t, v, "ShareRestoreBundle", bundle+` parts: {`+part+`} parts: {`+part+`}`, true)
+	validateText(t, v, "ShareRestoreBundle", bundle+` parts: {`+part+`} parts: {`+part+` backup: `+validBackup+`}`, false)
+	validateText(t, v, "ShareRestorePart", part+` backup: `+validBackup, true)
+}
