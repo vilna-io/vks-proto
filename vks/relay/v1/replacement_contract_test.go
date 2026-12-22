@@ -134,8 +134,10 @@ func assertMessageListBounds(t *testing.T, v protovalidate.Validator, message, f
 		for i := 0; i < size; i++ {
 			list.Append(protoreflect.ValueOfMessage(template.ProtoReflect()))
 		}
-		if (v.Validate(m) == nil) != (size >= min && size <= max) {
-			t.Errorf("%s.%s size %d: validity = %t, want %t", message, field, size, v.Validate(m) == nil, !(size < min || size > max))
+		valid := v.Validate(m) == nil
+		want := size >= min && size <= max
+		if valid != want {
+			t.Errorf("%s.%s size %d: validity = %t, want %t", message, field, size, valid, want)
 		}
 	}
 }
