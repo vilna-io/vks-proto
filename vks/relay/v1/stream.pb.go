@@ -181,6 +181,42 @@ func (x *SignerFrame) GetVaultLineageRequest() *VaultLineageRequest {
 	return nil
 }
 
+func (x *SignerFrame) GetRecoveryKeyAnnouncement() *RecoveryKeyAnnouncement {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*signerFrame_RecoveryKeyAnnouncement); ok {
+			return x.RecoveryKeyAnnouncement
+		}
+	}
+	return nil
+}
+
+func (x *SignerFrame) GetBackupInventory() *BackupInventory {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*signerFrame_BackupInventory); ok {
+			return x.BackupInventory
+		}
+	}
+	return nil
+}
+
+func (x *SignerFrame) GetShareBackup() *ShareBackup {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*signerFrame_ShareBackup); ok {
+			return x.ShareBackup
+		}
+	}
+	return nil
+}
+
+func (x *SignerFrame) GetBackupAttestation() *BackupAttestation {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*signerFrame_BackupAttestation); ok {
+			return x.BackupAttestation
+		}
+	}
+	return nil
+}
+
 func (x *SignerFrame) SetSignerHello(v *SignerHello) {
 	if v == nil {
 		x.xxx_hidden_Payload = nil
@@ -291,6 +327,38 @@ func (x *SignerFrame) SetVaultLineageRequest(v *VaultLineageRequest) {
 		return
 	}
 	x.xxx_hidden_Payload = &signerFrame_VaultLineageRequest{v}
+}
+
+func (x *SignerFrame) SetRecoveryKeyAnnouncement(v *RecoveryKeyAnnouncement) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &signerFrame_RecoveryKeyAnnouncement{v}
+}
+
+func (x *SignerFrame) SetBackupInventory(v *BackupInventory) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &signerFrame_BackupInventory{v}
+}
+
+func (x *SignerFrame) SetShareBackup(v *ShareBackup) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &signerFrame_ShareBackup{v}
+}
+
+func (x *SignerFrame) SetBackupAttestation(v *BackupAttestation) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &signerFrame_BackupAttestation{v}
 }
 
 func (x *SignerFrame) HasPayload() bool {
@@ -412,6 +480,38 @@ func (x *SignerFrame) HasVaultLineageRequest() bool {
 	return ok
 }
 
+func (x *SignerFrame) HasRecoveryKeyAnnouncement() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*signerFrame_RecoveryKeyAnnouncement)
+	return ok
+}
+
+func (x *SignerFrame) HasBackupInventory() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*signerFrame_BackupInventory)
+	return ok
+}
+
+func (x *SignerFrame) HasShareBackup() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*signerFrame_ShareBackup)
+	return ok
+}
+
+func (x *SignerFrame) HasBackupAttestation() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*signerFrame_BackupAttestation)
+	return ok
+}
+
 func (x *SignerFrame) ClearPayload() {
 	x.xxx_hidden_Payload = nil
 }
@@ -500,6 +600,30 @@ func (x *SignerFrame) ClearVaultLineageRequest() {
 	}
 }
 
+func (x *SignerFrame) ClearRecoveryKeyAnnouncement() {
+	if _, ok := x.xxx_hidden_Payload.(*signerFrame_RecoveryKeyAnnouncement); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *SignerFrame) ClearBackupInventory() {
+	if _, ok := x.xxx_hidden_Payload.(*signerFrame_BackupInventory); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *SignerFrame) ClearShareBackup() {
+	if _, ok := x.xxx_hidden_Payload.(*signerFrame_ShareBackup); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *SignerFrame) ClearBackupAttestation() {
+	if _, ok := x.xxx_hidden_Payload.(*signerFrame_BackupAttestation); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
 const SignerFrame_Payload_not_set_case case_SignerFrame_Payload = 0
 const SignerFrame_SignerHello_case case_SignerFrame_Payload = 1
 const SignerFrame_Heartbeat_case case_SignerFrame_Payload = 2
@@ -515,6 +639,10 @@ const SignerFrame_RelayAccepted_case case_SignerFrame_Payload = 12
 const SignerFrame_SignerBundleRequest_case case_SignerFrame_Payload = 13
 const SignerFrame_VaultConflictReport_case case_SignerFrame_Payload = 15
 const SignerFrame_VaultLineageRequest_case case_SignerFrame_Payload = 16
+const SignerFrame_RecoveryKeyAnnouncement_case case_SignerFrame_Payload = 17
+const SignerFrame_BackupInventory_case case_SignerFrame_Payload = 18
+const SignerFrame_ShareBackup_case case_SignerFrame_Payload = 19
+const SignerFrame_BackupAttestation_case case_SignerFrame_Payload = 20
 
 func (x *SignerFrame) WhichPayload() case_SignerFrame_Payload {
 	if x == nil {
@@ -549,6 +677,14 @@ func (x *SignerFrame) WhichPayload() case_SignerFrame_Payload {
 		return SignerFrame_VaultConflictReport_case
 	case *signerFrame_VaultLineageRequest:
 		return SignerFrame_VaultLineageRequest_case
+	case *signerFrame_RecoveryKeyAnnouncement:
+		return SignerFrame_RecoveryKeyAnnouncement_case
+	case *signerFrame_BackupInventory:
+		return SignerFrame_BackupInventory_case
+	case *signerFrame_ShareBackup:
+		return SignerFrame_ShareBackup_case
+	case *signerFrame_BackupAttestation:
+		return SignerFrame_BackupAttestation_case
 	default:
 		return SignerFrame_Payload_not_set_case
 	}
@@ -558,20 +694,24 @@ type SignerFrame_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Fields of oneof xxx_hidden_Payload:
-	SignerHello           *SignerHello
-	Heartbeat             *Heartbeat
-	VaultAcceptance       *VaultAcceptance
-	MpcRelay              *RelayEnvelope
-	DkgAttestation        *DKGAttestation
-	ActivationAttestation *ActivationAttestation
-	CertificateAcceptance *CertificateAcceptance
-	TransactionApproval   *TransactionApproval
-	ProtocolError         *ProtocolError
-	TransactionResult     *TransactionResult
-	RelayAccepted         *RelayAccepted
-	SignerBundleRequest   *SignerBundleRequest
-	VaultConflictReport   *VaultConflictReport
-	VaultLineageRequest   *VaultLineageRequest
+	SignerHello             *SignerHello
+	Heartbeat               *Heartbeat
+	VaultAcceptance         *VaultAcceptance
+	MpcRelay                *RelayEnvelope
+	DkgAttestation          *DKGAttestation
+	ActivationAttestation   *ActivationAttestation
+	CertificateAcceptance   *CertificateAcceptance
+	TransactionApproval     *TransactionApproval
+	ProtocolError           *ProtocolError
+	TransactionResult       *TransactionResult
+	RelayAccepted           *RelayAccepted
+	SignerBundleRequest     *SignerBundleRequest
+	VaultConflictReport     *VaultConflictReport
+	VaultLineageRequest     *VaultLineageRequest
+	RecoveryKeyAnnouncement *RecoveryKeyAnnouncement
+	BackupInventory         *BackupInventory
+	ShareBackup             *ShareBackup
+	BackupAttestation       *BackupAttestation
 	// -- end of xxx_hidden_Payload
 }
 
@@ -620,6 +760,18 @@ func (b0 SignerFrame_builder) Build() *SignerFrame {
 	}
 	if b.VaultLineageRequest != nil {
 		x.xxx_hidden_Payload = &signerFrame_VaultLineageRequest{b.VaultLineageRequest}
+	}
+	if b.RecoveryKeyAnnouncement != nil {
+		x.xxx_hidden_Payload = &signerFrame_RecoveryKeyAnnouncement{b.RecoveryKeyAnnouncement}
+	}
+	if b.BackupInventory != nil {
+		x.xxx_hidden_Payload = &signerFrame_BackupInventory{b.BackupInventory}
+	}
+	if b.ShareBackup != nil {
+		x.xxx_hidden_Payload = &signerFrame_ShareBackup{b.ShareBackup}
+	}
+	if b.BackupAttestation != nil {
+		x.xxx_hidden_Payload = &signerFrame_BackupAttestation{b.BackupAttestation}
 	}
 	return m0
 }
@@ -694,6 +846,22 @@ type signerFrame_VaultLineageRequest struct {
 	VaultLineageRequest *VaultLineageRequest `protobuf:"bytes,16,opt,name=vault_lineage_request,json=vaultLineageRequest,oneof"`
 }
 
+type signerFrame_RecoveryKeyAnnouncement struct {
+	RecoveryKeyAnnouncement *RecoveryKeyAnnouncement `protobuf:"bytes,17,opt,name=recovery_key_announcement,json=recoveryKeyAnnouncement,oneof"`
+}
+
+type signerFrame_BackupInventory struct {
+	BackupInventory *BackupInventory `protobuf:"bytes,18,opt,name=backup_inventory,json=backupInventory,oneof"`
+}
+
+type signerFrame_ShareBackup struct {
+	ShareBackup *ShareBackup `protobuf:"bytes,19,opt,name=share_backup,json=shareBackup,oneof"`
+}
+
+type signerFrame_BackupAttestation struct {
+	BackupAttestation *BackupAttestation `protobuf:"bytes,20,opt,name=backup_attestation,json=backupAttestation,oneof"`
+}
+
 func (*signerFrame_SignerHello) isSignerFrame_Payload() {}
 
 func (*signerFrame_Heartbeat) isSignerFrame_Payload() {}
@@ -721,6 +889,14 @@ func (*signerFrame_SignerBundleRequest) isSignerFrame_Payload() {}
 func (*signerFrame_VaultConflictReport) isSignerFrame_Payload() {}
 
 func (*signerFrame_VaultLineageRequest) isSignerFrame_Payload() {}
+
+func (*signerFrame_RecoveryKeyAnnouncement) isSignerFrame_Payload() {}
+
+func (*signerFrame_BackupInventory) isSignerFrame_Payload() {}
+
+func (*signerFrame_ShareBackup) isSignerFrame_Payload() {}
+
+func (*signerFrame_BackupAttestation) isSignerFrame_Payload() {}
 
 // HubFrame is one Hub-to-signer stream operation. An empty payload is how a case added
 // by a newer Hub decodes. After the hello exchange completes, the signer answers it instead
@@ -910,6 +1086,51 @@ func (x *HubFrame) GetVaultLineage() *VaultLineage {
 	return nil
 }
 
+func (x *HubFrame) GetBackupInventoryRequest() *BackupInventoryRequest {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*hubFrame_BackupInventoryRequest); ok {
+			return x.BackupInventoryRequest
+		}
+	}
+	return nil
+}
+
+func (x *HubFrame) GetBackupRoundStart() *BackupRoundStart {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundStart); ok {
+			return x.BackupRoundStart
+		}
+	}
+	return nil
+}
+
+func (x *HubFrame) GetShareBackups() *ShareBackups {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*hubFrame_ShareBackups); ok {
+			return x.ShareBackups
+		}
+	}
+	return nil
+}
+
+func (x *HubFrame) GetOwnDecisions() *OwnDecisions {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*hubFrame_OwnDecisions); ok {
+			return x.OwnDecisions
+		}
+	}
+	return nil
+}
+
+func (x *HubFrame) GetBackupRoundResult() *BackupRoundResult {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundResult); ok {
+			return x.BackupRoundResult
+		}
+	}
+	return nil
+}
+
 func (x *HubFrame) SetHubHello(v *HubHello) {
 	if v == nil {
 		x.xxx_hidden_Payload = nil
@@ -1044,6 +1265,46 @@ func (x *HubFrame) SetVaultLineage(v *VaultLineage) {
 		return
 	}
 	x.xxx_hidden_Payload = &hubFrame_VaultLineage{v}
+}
+
+func (x *HubFrame) SetBackupInventoryRequest(v *BackupInventoryRequest) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &hubFrame_BackupInventoryRequest{v}
+}
+
+func (x *HubFrame) SetBackupRoundStart(v *BackupRoundStart) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &hubFrame_BackupRoundStart{v}
+}
+
+func (x *HubFrame) SetShareBackups(v *ShareBackups) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &hubFrame_ShareBackups{v}
+}
+
+func (x *HubFrame) SetOwnDecisions(v *OwnDecisions) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &hubFrame_OwnDecisions{v}
+}
+
+func (x *HubFrame) SetBackupRoundResult(v *BackupRoundResult) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &hubFrame_BackupRoundResult{v}
 }
 
 func (x *HubFrame) HasPayload() bool {
@@ -1189,6 +1450,46 @@ func (x *HubFrame) HasVaultLineage() bool {
 	return ok
 }
 
+func (x *HubFrame) HasBackupInventoryRequest() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*hubFrame_BackupInventoryRequest)
+	return ok
+}
+
+func (x *HubFrame) HasBackupRoundStart() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundStart)
+	return ok
+}
+
+func (x *HubFrame) HasShareBackups() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*hubFrame_ShareBackups)
+	return ok
+}
+
+func (x *HubFrame) HasOwnDecisions() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*hubFrame_OwnDecisions)
+	return ok
+}
+
+func (x *HubFrame) HasBackupRoundResult() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundResult)
+	return ok
+}
+
 func (x *HubFrame) ClearPayload() {
 	x.xxx_hidden_Payload = nil
 }
@@ -1295,6 +1596,36 @@ func (x *HubFrame) ClearVaultLineage() {
 	}
 }
 
+func (x *HubFrame) ClearBackupInventoryRequest() {
+	if _, ok := x.xxx_hidden_Payload.(*hubFrame_BackupInventoryRequest); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *HubFrame) ClearBackupRoundStart() {
+	if _, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundStart); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *HubFrame) ClearShareBackups() {
+	if _, ok := x.xxx_hidden_Payload.(*hubFrame_ShareBackups); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *HubFrame) ClearOwnDecisions() {
+	if _, ok := x.xxx_hidden_Payload.(*hubFrame_OwnDecisions); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
+func (x *HubFrame) ClearBackupRoundResult() {
+	if _, ok := x.xxx_hidden_Payload.(*hubFrame_BackupRoundResult); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
 const HubFrame_Payload_not_set_case case_HubFrame_Payload = 0
 const HubFrame_HubHello_case case_HubFrame_Payload = 1
 const HubFrame_Heartbeat_case case_HubFrame_Payload = 2
@@ -1313,6 +1644,11 @@ const HubFrame_SignerBundleResult_case case_HubFrame_Payload = 17
 const HubFrame_UpdateRequired_case case_HubFrame_Payload = 18
 const HubFrame_VaultRevisionNotice_case case_HubFrame_Payload = 19
 const HubFrame_VaultLineage_case case_HubFrame_Payload = 20
+const HubFrame_BackupInventoryRequest_case case_HubFrame_Payload = 21
+const HubFrame_BackupRoundStart_case case_HubFrame_Payload = 22
+const HubFrame_ShareBackups_case case_HubFrame_Payload = 23
+const HubFrame_OwnDecisions_case case_HubFrame_Payload = 26
+const HubFrame_BackupRoundResult_case case_HubFrame_Payload = 27
 
 func (x *HubFrame) WhichPayload() case_HubFrame_Payload {
 	if x == nil {
@@ -1353,6 +1689,16 @@ func (x *HubFrame) WhichPayload() case_HubFrame_Payload {
 		return HubFrame_VaultRevisionNotice_case
 	case *hubFrame_VaultLineage:
 		return HubFrame_VaultLineage_case
+	case *hubFrame_BackupInventoryRequest:
+		return HubFrame_BackupInventoryRequest_case
+	case *hubFrame_BackupRoundStart:
+		return HubFrame_BackupRoundStart_case
+	case *hubFrame_ShareBackups:
+		return HubFrame_ShareBackups_case
+	case *hubFrame_OwnDecisions:
+		return HubFrame_OwnDecisions_case
+	case *hubFrame_BackupRoundResult:
+		return HubFrame_BackupRoundResult_case
 	default:
 		return HubFrame_Payload_not_set_case
 	}
@@ -1379,6 +1725,11 @@ type HubFrame_builder struct {
 	UpdateRequired             *UpdateRequired
 	VaultRevisionNotice        *VaultRevisionNotice
 	VaultLineage               *VaultLineage
+	BackupInventoryRequest     *BackupInventoryRequest
+	BackupRoundStart           *BackupRoundStart
+	ShareBackups               *ShareBackups
+	OwnDecisions               *OwnDecisions
+	BackupRoundResult          *BackupRoundResult
 	// -- end of xxx_hidden_Payload
 }
 
@@ -1436,6 +1787,21 @@ func (b0 HubFrame_builder) Build() *HubFrame {
 	}
 	if b.VaultLineage != nil {
 		x.xxx_hidden_Payload = &hubFrame_VaultLineage{b.VaultLineage}
+	}
+	if b.BackupInventoryRequest != nil {
+		x.xxx_hidden_Payload = &hubFrame_BackupInventoryRequest{b.BackupInventoryRequest}
+	}
+	if b.BackupRoundStart != nil {
+		x.xxx_hidden_Payload = &hubFrame_BackupRoundStart{b.BackupRoundStart}
+	}
+	if b.ShareBackups != nil {
+		x.xxx_hidden_Payload = &hubFrame_ShareBackups{b.ShareBackups}
+	}
+	if b.OwnDecisions != nil {
+		x.xxx_hidden_Payload = &hubFrame_OwnDecisions{b.OwnDecisions}
+	}
+	if b.BackupRoundResult != nil {
+		x.xxx_hidden_Payload = &hubFrame_BackupRoundResult{b.BackupRoundResult}
 	}
 	return m0
 }
@@ -1522,6 +1888,26 @@ type hubFrame_VaultLineage struct {
 	VaultLineage *VaultLineage `protobuf:"bytes,20,opt,name=vault_lineage,json=vaultLineage,oneof"`
 }
 
+type hubFrame_BackupInventoryRequest struct {
+	BackupInventoryRequest *BackupInventoryRequest `protobuf:"bytes,21,opt,name=backup_inventory_request,json=backupInventoryRequest,oneof"`
+}
+
+type hubFrame_BackupRoundStart struct {
+	BackupRoundStart *BackupRoundStart `protobuf:"bytes,22,opt,name=backup_round_start,json=backupRoundStart,oneof"`
+}
+
+type hubFrame_ShareBackups struct {
+	ShareBackups *ShareBackups `protobuf:"bytes,23,opt,name=share_backups,json=shareBackups,oneof"`
+}
+
+type hubFrame_OwnDecisions struct {
+	OwnDecisions *OwnDecisions `protobuf:"bytes,26,opt,name=own_decisions,json=ownDecisions,oneof"`
+}
+
+type hubFrame_BackupRoundResult struct {
+	BackupRoundResult *BackupRoundResult `protobuf:"bytes,27,opt,name=backup_round_result,json=backupRoundResult,oneof"`
+}
+
 func (*hubFrame_HubHello) isHubFrame_Payload() {}
 
 func (*hubFrame_Heartbeat) isHubFrame_Payload() {}
@@ -1556,11 +1942,21 @@ func (*hubFrame_VaultRevisionNotice) isHubFrame_Payload() {}
 
 func (*hubFrame_VaultLineage) isHubFrame_Payload() {}
 
+func (*hubFrame_BackupInventoryRequest) isHubFrame_Payload() {}
+
+func (*hubFrame_BackupRoundStart) isHubFrame_Payload() {}
+
+func (*hubFrame_ShareBackups) isHubFrame_Payload() {}
+
+func (*hubFrame_OwnDecisions) isHubFrame_Payload() {}
+
+func (*hubFrame_BackupRoundResult) isHubFrame_Payload() {}
+
 var File_vks_relay_v1_stream_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\n" +
-	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\xe7\b\n" +
+	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\xaa\v\n" +
 	"\vSignerFrame\x12>\n" +
 	"\fsigner_hello\x18\x01 \x01(\v2\x19.vks.relay.v1.SignerHelloH\x00R\vsignerHello\x127\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x17.vks.relay.v1.HeartbeatH\x00R\theartbeat\x12J\n" +
@@ -1576,9 +1972,12 @@ const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\x0erelay_accepted\x18\f \x01(\v2\x1b.vks.relay.v1.RelayAcceptedH\x00R\rrelayAccepted\x12W\n" +
 	"\x15signer_bundle_request\x18\r \x01(\v2!.vks.relay.v1.SignerBundleRequestH\x00R\x13signerBundleRequest\x12W\n" +
 	"\x15vault_conflict_report\x18\x0f \x01(\v2!.vks.relay.v1.VaultConflictReportH\x00R\x13vaultConflictReport\x12W\n" +
-	"\x15vault_lineage_request\x18\x10 \x01(\v2!.vks.relay.v1.VaultLineageRequestH\x00R\x13vaultLineageRequestB\t\n" +
-	"\apayloadJ\x04\b\x05\x10\x06X\x02\"\xae\n" +
-	"\n" +
+	"\x15vault_lineage_request\x18\x10 \x01(\v2!.vks.relay.v1.VaultLineageRequestH\x00R\x13vaultLineageRequest\x12c\n" +
+	"\x19recovery_key_announcement\x18\x11 \x01(\v2%.vks.relay.v1.RecoveryKeyAnnouncementH\x00R\x17recoveryKeyAnnouncement\x12J\n" +
+	"\x10backup_inventory\x18\x12 \x01(\v2\x1d.vks.relay.v1.BackupInventoryH\x00R\x0fbackupInventory\x12>\n" +
+	"\fshare_backup\x18\x13 \x01(\v2\x19.vks.relay.v1.ShareBackupH\x00R\vshareBackup\x12P\n" +
+	"\x12backup_attestation\x18\x14 \x01(\v2\x1f.vks.relay.v1.BackupAttestationH\x00R\x11backupAttestationB\t\n" +
+	"\apayloadJ\x04\b\x05\x10\x06X\x02\"\xb9\r\n" +
 	"\bHubFrame\x125\n" +
 	"\thub_hello\x18\x01 \x01(\v2\x16.vks.relay.v1.HubHelloH\x00R\bhubHello\x127\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x17.vks.relay.v1.HeartbeatH\x00R\theartbeat\x12J\n" +
@@ -1596,7 +1995,12 @@ const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\x14signer_bundle_result\x18\x11 \x01(\v2 .vks.relay.v1.SignerBundleResultH\x00R\x12signerBundleResult\x12G\n" +
 	"\x0fupdate_required\x18\x12 \x01(\v2\x1c.vks.relay.v1.UpdateRequiredH\x00R\x0eupdateRequired\x12W\n" +
 	"\x15vault_revision_notice\x18\x13 \x01(\v2!.vks.relay.v1.VaultRevisionNoticeH\x00R\x13vaultRevisionNotice\x12A\n" +
-	"\rvault_lineage\x18\x14 \x01(\v2\x1a.vks.relay.v1.VaultLineageH\x00R\fvaultLineageB\t\n" +
+	"\rvault_lineage\x18\x14 \x01(\v2\x1a.vks.relay.v1.VaultLineageH\x00R\fvaultLineage\x12`\n" +
+	"\x18backup_inventory_request\x18\x15 \x01(\v2$.vks.relay.v1.BackupInventoryRequestH\x00R\x16backupInventoryRequest\x12N\n" +
+	"\x12backup_round_start\x18\x16 \x01(\v2\x1e.vks.relay.v1.BackupRoundStartH\x00R\x10backupRoundStart\x12A\n" +
+	"\rshare_backups\x18\x17 \x01(\v2\x1a.vks.relay.v1.ShareBackupsH\x00R\fshareBackups\x12A\n" +
+	"\rown_decisions\x18\x1a \x01(\v2\x1a.vks.relay.v1.OwnDecisionsH\x00R\fownDecisions\x12Q\n" +
+	"\x13backup_round_result\x18\x1b \x01(\v2\x1f.vks.relay.v1.BackupRoundResultH\x00R\x11backupRoundResultB\t\n" +
 	"\apayloadJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
 	"\x10\vX\x02B\xa6\x01\n" +
 	"\x10com.vks.relay.v1B\vStreamProtoZ2github.com/vilna-io/vks-proto/vks/relay/v1;relayv1\xa2\x02\x03VRX\xaa\x02\fVks.Relay.V1\xca\x02\fVks\\Relay\\V1\xe2\x02\x18Vks\\Relay\\V1\\GPBMetadata\xea\x02\x0eVks::Relay::V1\x92\x03\x00b\beditionsp\xe9\a"
@@ -1619,20 +2023,29 @@ var file_vks_relay_v1_stream_proto_goTypes = []any{
 	(*SignerBundleRequest)(nil),        // 13: vks.relay.v1.SignerBundleRequest
 	(*VaultConflictReport)(nil),        // 14: vks.relay.v1.VaultConflictReport
 	(*VaultLineageRequest)(nil),        // 15: vks.relay.v1.VaultLineageRequest
-	(*HubHello)(nil),                   // 16: vks.relay.v1.HubHello
-	(*VaultInvitation)(nil),            // 17: vks.relay.v1.VaultInvitation
-	(*AccountManifest)(nil),            // 18: vks.relay.v1.AccountManifest
-	(*ActivationRequest)(nil),          // 19: vks.relay.v1.ActivationRequest
-	(*AccountCertificate)(nil),         // 20: vks.relay.v1.AccountCertificate
-	(*RelayStored)(nil),                // 21: vks.relay.v1.RelayStored
-	(*TransactionDecisionRequest)(nil), // 22: vks.relay.v1.TransactionDecisionRequest
-	(*SigningAttemptRequest)(nil),      // 23: vks.relay.v1.SigningAttemptRequest
-	(*AccountClosed)(nil),              // 24: vks.relay.v1.AccountClosed
-	(*CeremonyAbort)(nil),              // 25: vks.relay.v1.CeremonyAbort
-	(*SignerBundleResult)(nil),         // 26: vks.relay.v1.SignerBundleResult
-	(*UpdateRequired)(nil),             // 27: vks.relay.v1.UpdateRequired
-	(*VaultRevisionNotice)(nil),        // 28: vks.relay.v1.VaultRevisionNotice
-	(*VaultLineage)(nil),               // 29: vks.relay.v1.VaultLineage
+	(*RecoveryKeyAnnouncement)(nil),    // 16: vks.relay.v1.RecoveryKeyAnnouncement
+	(*BackupInventory)(nil),            // 17: vks.relay.v1.BackupInventory
+	(*ShareBackup)(nil),                // 18: vks.relay.v1.ShareBackup
+	(*BackupAttestation)(nil),          // 19: vks.relay.v1.BackupAttestation
+	(*HubHello)(nil),                   // 20: vks.relay.v1.HubHello
+	(*VaultInvitation)(nil),            // 21: vks.relay.v1.VaultInvitation
+	(*AccountManifest)(nil),            // 22: vks.relay.v1.AccountManifest
+	(*ActivationRequest)(nil),          // 23: vks.relay.v1.ActivationRequest
+	(*AccountCertificate)(nil),         // 24: vks.relay.v1.AccountCertificate
+	(*RelayStored)(nil),                // 25: vks.relay.v1.RelayStored
+	(*TransactionDecisionRequest)(nil), // 26: vks.relay.v1.TransactionDecisionRequest
+	(*SigningAttemptRequest)(nil),      // 27: vks.relay.v1.SigningAttemptRequest
+	(*AccountClosed)(nil),              // 28: vks.relay.v1.AccountClosed
+	(*CeremonyAbort)(nil),              // 29: vks.relay.v1.CeremonyAbort
+	(*SignerBundleResult)(nil),         // 30: vks.relay.v1.SignerBundleResult
+	(*UpdateRequired)(nil),             // 31: vks.relay.v1.UpdateRequired
+	(*VaultRevisionNotice)(nil),        // 32: vks.relay.v1.VaultRevisionNotice
+	(*VaultLineage)(nil),               // 33: vks.relay.v1.VaultLineage
+	(*BackupInventoryRequest)(nil),     // 34: vks.relay.v1.BackupInventoryRequest
+	(*BackupRoundStart)(nil),           // 35: vks.relay.v1.BackupRoundStart
+	(*ShareBackups)(nil),               // 36: vks.relay.v1.ShareBackups
+	(*OwnDecisions)(nil),               // 37: vks.relay.v1.OwnDecisions
+	(*BackupRoundResult)(nil),          // 38: vks.relay.v1.BackupRoundResult
 }
 var file_vks_relay_v1_stream_proto_depIdxs = []int32{
 	2,  // 0: vks.relay.v1.SignerFrame.signer_hello:type_name -> vks.relay.v1.SignerHello
@@ -1649,28 +2062,37 @@ var file_vks_relay_v1_stream_proto_depIdxs = []int32{
 	13, // 11: vks.relay.v1.SignerFrame.signer_bundle_request:type_name -> vks.relay.v1.SignerBundleRequest
 	14, // 12: vks.relay.v1.SignerFrame.vault_conflict_report:type_name -> vks.relay.v1.VaultConflictReport
 	15, // 13: vks.relay.v1.SignerFrame.vault_lineage_request:type_name -> vks.relay.v1.VaultLineageRequest
-	16, // 14: vks.relay.v1.HubFrame.hub_hello:type_name -> vks.relay.v1.HubHello
-	3,  // 15: vks.relay.v1.HubFrame.heartbeat:type_name -> vks.relay.v1.Heartbeat
-	17, // 16: vks.relay.v1.HubFrame.vault_invitation:type_name -> vks.relay.v1.VaultInvitation
-	18, // 17: vks.relay.v1.HubFrame.account_manifest:type_name -> vks.relay.v1.AccountManifest
-	5,  // 18: vks.relay.v1.HubFrame.mpc_relay:type_name -> vks.relay.v1.RelayEnvelope
-	19, // 19: vks.relay.v1.HubFrame.activation_request:type_name -> vks.relay.v1.ActivationRequest
-	20, // 20: vks.relay.v1.HubFrame.account_certificate:type_name -> vks.relay.v1.AccountCertificate
-	10, // 21: vks.relay.v1.HubFrame.protocol_error:type_name -> vks.relay.v1.ProtocolError
-	21, // 22: vks.relay.v1.HubFrame.relay_stored:type_name -> vks.relay.v1.RelayStored
-	22, // 23: vks.relay.v1.HubFrame.transaction_decision_request:type_name -> vks.relay.v1.TransactionDecisionRequest
-	23, // 24: vks.relay.v1.HubFrame.signing_attempt_request:type_name -> vks.relay.v1.SigningAttemptRequest
-	24, // 25: vks.relay.v1.HubFrame.account_closed:type_name -> vks.relay.v1.AccountClosed
-	25, // 26: vks.relay.v1.HubFrame.ceremony_abort:type_name -> vks.relay.v1.CeremonyAbort
-	26, // 27: vks.relay.v1.HubFrame.signer_bundle_result:type_name -> vks.relay.v1.SignerBundleResult
-	27, // 28: vks.relay.v1.HubFrame.update_required:type_name -> vks.relay.v1.UpdateRequired
-	28, // 29: vks.relay.v1.HubFrame.vault_revision_notice:type_name -> vks.relay.v1.VaultRevisionNotice
-	29, // 30: vks.relay.v1.HubFrame.vault_lineage:type_name -> vks.relay.v1.VaultLineage
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	16, // 14: vks.relay.v1.SignerFrame.recovery_key_announcement:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
+	17, // 15: vks.relay.v1.SignerFrame.backup_inventory:type_name -> vks.relay.v1.BackupInventory
+	18, // 16: vks.relay.v1.SignerFrame.share_backup:type_name -> vks.relay.v1.ShareBackup
+	19, // 17: vks.relay.v1.SignerFrame.backup_attestation:type_name -> vks.relay.v1.BackupAttestation
+	20, // 18: vks.relay.v1.HubFrame.hub_hello:type_name -> vks.relay.v1.HubHello
+	3,  // 19: vks.relay.v1.HubFrame.heartbeat:type_name -> vks.relay.v1.Heartbeat
+	21, // 20: vks.relay.v1.HubFrame.vault_invitation:type_name -> vks.relay.v1.VaultInvitation
+	22, // 21: vks.relay.v1.HubFrame.account_manifest:type_name -> vks.relay.v1.AccountManifest
+	5,  // 22: vks.relay.v1.HubFrame.mpc_relay:type_name -> vks.relay.v1.RelayEnvelope
+	23, // 23: vks.relay.v1.HubFrame.activation_request:type_name -> vks.relay.v1.ActivationRequest
+	24, // 24: vks.relay.v1.HubFrame.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	10, // 25: vks.relay.v1.HubFrame.protocol_error:type_name -> vks.relay.v1.ProtocolError
+	25, // 26: vks.relay.v1.HubFrame.relay_stored:type_name -> vks.relay.v1.RelayStored
+	26, // 27: vks.relay.v1.HubFrame.transaction_decision_request:type_name -> vks.relay.v1.TransactionDecisionRequest
+	27, // 28: vks.relay.v1.HubFrame.signing_attempt_request:type_name -> vks.relay.v1.SigningAttemptRequest
+	28, // 29: vks.relay.v1.HubFrame.account_closed:type_name -> vks.relay.v1.AccountClosed
+	29, // 30: vks.relay.v1.HubFrame.ceremony_abort:type_name -> vks.relay.v1.CeremonyAbort
+	30, // 31: vks.relay.v1.HubFrame.signer_bundle_result:type_name -> vks.relay.v1.SignerBundleResult
+	31, // 32: vks.relay.v1.HubFrame.update_required:type_name -> vks.relay.v1.UpdateRequired
+	32, // 33: vks.relay.v1.HubFrame.vault_revision_notice:type_name -> vks.relay.v1.VaultRevisionNotice
+	33, // 34: vks.relay.v1.HubFrame.vault_lineage:type_name -> vks.relay.v1.VaultLineage
+	34, // 35: vks.relay.v1.HubFrame.backup_inventory_request:type_name -> vks.relay.v1.BackupInventoryRequest
+	35, // 36: vks.relay.v1.HubFrame.backup_round_start:type_name -> vks.relay.v1.BackupRoundStart
+	36, // 37: vks.relay.v1.HubFrame.share_backups:type_name -> vks.relay.v1.ShareBackups
+	37, // 38: vks.relay.v1.HubFrame.own_decisions:type_name -> vks.relay.v1.OwnDecisions
+	38, // 39: vks.relay.v1.HubFrame.backup_round_result:type_name -> vks.relay.v1.BackupRoundResult
+	40, // [40:40] is the sub-list for method output_type
+	40, // [40:40] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_stream_proto_init() }
@@ -1698,6 +2120,10 @@ func file_vks_relay_v1_stream_proto_init() {
 		(*signerFrame_SignerBundleRequest)(nil),
 		(*signerFrame_VaultConflictReport)(nil),
 		(*signerFrame_VaultLineageRequest)(nil),
+		(*signerFrame_RecoveryKeyAnnouncement)(nil),
+		(*signerFrame_BackupInventory)(nil),
+		(*signerFrame_ShareBackup)(nil),
+		(*signerFrame_BackupAttestation)(nil),
 	}
 	file_vks_relay_v1_stream_proto_msgTypes[1].OneofWrappers = []any{
 		(*hubFrame_HubHello)(nil),
@@ -1717,6 +2143,11 @@ func file_vks_relay_v1_stream_proto_init() {
 		(*hubFrame_UpdateRequired)(nil),
 		(*hubFrame_VaultRevisionNotice)(nil),
 		(*hubFrame_VaultLineage)(nil),
+		(*hubFrame_BackupInventoryRequest)(nil),
+		(*hubFrame_BackupRoundStart)(nil),
+		(*hubFrame_ShareBackups)(nil),
+		(*hubFrame_OwnDecisions)(nil),
+		(*hubFrame_BackupRoundResult)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

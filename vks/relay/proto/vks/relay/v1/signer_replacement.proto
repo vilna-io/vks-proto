@@ -3,6 +3,7 @@ edition = "2024";
 package vks.relay.v1;
 
 import "buf/validate/validate.proto";
+import "vks/relay/v1/control.proto";
 
 option features.default_symbol_visibility = STRICT;
 
@@ -132,5 +133,242 @@ export message VaultLineage {
       min_items: 1
       max_items: 64
     }
+  }];
+}
+
+// RecoveryKeyAnnouncement carries an exact signed canonical core RecoveryKey artifact: a
+// seat holder's announcement of its newest recovery key for one vault, with the issues it
+// still holds. Receivers check the signature under the identity key that the vault version
+// records for the announcing signer.
+export message RecoveryKeyAnnouncement {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// BackupInventoryRequest asks a signer for the share backup copies it holds for one vault.
+// The signer answers with BackupInventory pages.
+export message BackupInventoryRequest {
+  bytes vault_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+}
+
+// BackupInventory is one page of the share backup copies a signer holds for one vault. It
+// is unsigned and states only what the signer reports to hold; it is never evidence that a
+// copy exists or is valid. Pages are numbered from 0 to page_count - 1.
+export message BackupInventory {
+  option (buf.validate.message).cel = {
+    id: "page_in_range"
+    message: "page must be less than page_count"
+    expression: "this.page < this.page_count"
+  };
+
+  bytes vault_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // Zero-based.
+  uint32 page = 2;
+  uint32 page_count = 3 [(buf.validate.field) = {
+    uint32: {
+      gt: 0
+      lte: 4096
+    }
+  }];
+  repeated HeldBackup backups = 4 [(buf.validate.field) = {
+    repeated: {max_items: 1024}
+  }];
+}
+
+// HeldBackup names one share backup copy by account, seat and the copy's hash.
+message HeldBackup {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  string seat = 2 [(buf.validate.field) = {
+    required: true
+    string: {pattern: "^urn:vks:(seat|signer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+  }];
+  bytes backup_hash = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+}
+
+// BackupRoundStart asks the holders of one vault version to make share backups of one
+// account, encrypted to the recovery keys it carries. Receivers verify every announcement
+// themselves and build the recovery key set from them before they encrypt anything. The
+// account certificate is present for a signer that does not hold the account's state or
+// holds an older one; the receiver verifies it itself.
+export message BackupRoundStart {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes round_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // The hash of the vault version the round is for.
+  bytes vault_hash = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  repeated RecoveryKeyAnnouncement recovery_keys = 4 [(buf.validate.field) = {
+    repeated: {
+      min_items: 2
+      max_items: 5
+    }
+  }];
+  AccountCertificate account_certificate = 5;
+  int64 round_deadline_unix_ms = 6 [(buf.validate.field) = {
+    required: true
+    int64: {gt: 0}
+  }];
+}
+
+// ShareBackup carries an exact signed canonical core ShareBackup artifact: one holder's
+// encrypted backup of its share for one seat in one backup round.
+export message ShareBackup {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      min_len: 1
+      max_len: 270336
+    }
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// ShareBackups delivers the share backups of one backup round to the holders of the round's
+// vault version. Its fields only route it: each receiver checks every copy against the
+// round itself before it stores or attests anything.
+export message ShareBackups {
+  bytes account_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes round_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes vault_hash = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  repeated ShareBackup backups = 4 [(buf.validate.field) = {
+    repeated: {
+      min_items: 1
+      max_items: 5
+    }
+  }];
+}
+
+// BackupAttestation carries an exact signed canonical core BackupAttestation artifact: a
+// holder's statement that it received and verified the copies of one backup round.
+export message BackupAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+}
+
+// SignedBackupAttestation carries one holder's exact signed canonical core
+// BackupAttestation with the holder's identity public key. Receivers check the key against
+// the identity fingerprint the round's vault version records for that holder before they
+// verify the signature.
+message SignedBackupAttestation {
+  bytes canonical = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {min_len: 1}
+  }];
+  bytes identity_signature = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 64}
+  }];
+  bytes identity_public_key = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 32}
+  }];
+}
+
+// BackupRoundResult delivers every holder's attestation of one backup round. The Hub sends
+// it once it holds an attestation from every holder of the round's vault version. The
+// message is unsigned and its fields only route it: the receiver treats the round as
+// confirmed only if the core round confirmation check passes over the attestations, and
+// never trusts key_set_hash or vault_hash here without that check.
+export message BackupRoundResult {
+  bytes vault_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes account_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  bytes round_id = 3 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  // The hash of the round's vault version.
+  bytes vault_hash = 4 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  bytes key_set_hash = 5 [(buf.validate.field) = {
+    required: true
+    bytes: {
+      len: 71
+      pattern: "^sha256:[0-9a-f]{64}$"
+    }
+  }];
+  repeated SignedBackupAttestation attestations = 6 [(buf.validate.field) = {
+    repeated: {
+      min_items: 2
+      max_items: 5
+    }
+  }];
+}
+
+// OwnDecisions returns to a signer its own signed vault decisions and recovery key
+// announcements for one vault. The receiver verifies each of them under its own identity
+// key and ignores any it did not make.
+export message OwnDecisions {
+  bytes vault_id = 1 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
+  repeated VaultAcceptance decisions = 2 [(buf.validate.field) = {
+    repeated: {max_items: 1024}
+  }];
+  repeated RecoveryKeyAnnouncement recovery_keys = 3 [(buf.validate.field) = {
+    repeated: {max_items: 1024}
   }];
 }

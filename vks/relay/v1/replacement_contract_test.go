@@ -197,3 +197,187 @@ func TestVaultConflictReportNeedsBothVersions(t *testing.T) {
 	// A version inside the report is validated like any other.
 	validateText(t, v, "VaultConflictReport", `own_version: {} conflicting_version: `+version, false)
 }
+
+// Valid backup frame parts; each test below changes one value at a time.
+const (
+	validID   = `"1234567890123456"`
+	validHash = `"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"`
+	validSeat = `"urn:vks:seat:12345678-1234-1234-1234-123456789abc"`
+	validSig  = `"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
+)
+
+func TestBackupMessagesCarryExactArtifacts(t *testing.T) {
+	t.Parallel()
+
+	assertFields(t, "RecoveryKeyAnnouncement", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "BackupInventoryRequest", map[protoreflect.FieldNumber]fieldContract{
+		1: {"vault_id", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "BackupInventory", map[protoreflect.FieldNumber]fieldContract{
+		1: {"vault_id", protoreflect.BytesKind, false},
+		2: {"page", protoreflect.Uint32Kind, false},
+		3: {"page_count", protoreflect.Uint32Kind, false},
+		4: {"backups", protoreflect.MessageKind, true},
+	})
+	assertFields(t, "HeldBackup", map[protoreflect.FieldNumber]fieldContract{
+		1: {"account_id", protoreflect.BytesKind, false},
+		2: {"seat", protoreflect.StringKind, false},
+		3: {"backup_hash", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "BackupRoundStart", map[protoreflect.FieldNumber]fieldContract{
+		1: {"account_id", protoreflect.BytesKind, false},
+		2: {"round_id", protoreflect.BytesKind, false},
+		3: {"vault_hash", protoreflect.BytesKind, false},
+		4: {"recovery_keys", protoreflect.MessageKind, true},
+		5: {"account_certificate", protoreflect.MessageKind, false},
+		6: {"round_deadline_unix_ms", protoreflect.Int64Kind, false},
+	})
+	assertFields(t, "ShareBackup", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "ShareBackups", map[protoreflect.FieldNumber]fieldContract{
+		1: {"account_id", protoreflect.BytesKind, false},
+		2: {"round_id", protoreflect.BytesKind, false},
+		3: {"vault_hash", protoreflect.BytesKind, false},
+		4: {"backups", protoreflect.MessageKind, true},
+	})
+	assertFields(t, "BackupAttestation", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "SignedBackupAttestation", map[protoreflect.FieldNumber]fieldContract{
+		1: {"canonical", protoreflect.BytesKind, false},
+		2: {"identity_signature", protoreflect.BytesKind, false},
+		3: {"identity_public_key", protoreflect.BytesKind, false},
+	})
+	assertFields(t, "BackupRoundResult", map[protoreflect.FieldNumber]fieldContract{
+		1: {"vault_id", protoreflect.BytesKind, false},
+		2: {"account_id", protoreflect.BytesKind, false},
+		3: {"round_id", protoreflect.BytesKind, false},
+		4: {"vault_hash", protoreflect.BytesKind, false},
+		5: {"key_set_hash", protoreflect.BytesKind, false},
+		6: {"attestations", protoreflect.MessageKind, true},
+	})
+	assertFields(t, "OwnDecisions", map[protoreflect.FieldNumber]fieldContract{
+		1: {"vault_id", protoreflect.BytesKind, false},
+		2: {"decisions", protoreflect.MessageKind, true},
+		3: {"recovery_keys", protoreflect.MessageKind, true},
+	})
+
+	for _, ref := range []struct {
+		message, field, target string
+	}{
+		{"BackupInventory", "backups", "HeldBackup"},
+		{"BackupRoundStart", "recovery_keys", "RecoveryKeyAnnouncement"},
+		{"BackupRoundStart", "account_certificate", "AccountCertificate"},
+		{"ShareBackups", "backups", "ShareBackup"},
+		{"BackupRoundResult", "attestations", "SignedBackupAttestation"},
+		{"OwnDecisions", "decisions", "VaultAcceptance"},
+		{"OwnDecisions", "recovery_keys", "RecoveryKeyAnnouncement"},
+	} {
+		field := messageDescriptor(t, protoreflect.Name(ref.message)).Fields().ByName(protoreflect.Name(ref.field))
+		if got := field.Message().FullName(); got != packageName+"."+protoreflect.FullName(ref.target) {
+			t.Errorf("%s.%s target = %s, want %s", ref.message, ref.field, got, ref.target)
+		}
+	}
+}
+
+func TestBackupCollectionBounds(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	assertMessageListBounds(t, v, "BackupRoundStart", "recovery_keys", 2, 5)
+	assertMessageListBounds(t, v, "ShareBackups", "backups", 1, 5)
+	assertMessageListBounds(t, v, "BackupInventory", "backups", 0, 1024)
+	assertMessageListBounds(t, v, "OwnDecisions", "decisions", 0, 1024)
+	assertMessageListBounds(t, v, "OwnDecisions", "recovery_keys", 0, 1024)
+	assertMessageListBounds(t, v, "BackupRoundResult", "attestations", 2, 5)
+}
+
+func TestBackupInventoryPageMustBeInRange(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	page := func(page, count string) string {
+		return `vault_id: ` + validID + ` ` + page + ` ` + count
+	}
+	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 1"), true)
+	validateText(t, v, "BackupInventory", page("page: 4095", "page_count: 4096"), true)
+	validateText(t, v, "BackupInventory", page("page: 1", "page_count: 1"), false)
+	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 0"), false)
+	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 4097"), false)
+	// An absent page is page 0; an absent page count is out of range.
+	validateText(t, v, "BackupInventory", page("", "page_count: 1"), true)
+	validateText(t, v, "BackupInventory", page("page: 0", ""), false)
+}
+
+func TestHeldBackupSeatIsASeatName(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	held := func(seat string) string {
+		return `account_id: ` + validID + ` backup_hash: ` + validHash + seat
+	}
+	validateText(t, v, "HeldBackup", held(` seat: `+validSeat), true)
+	validateText(t, v, "HeldBackup", held(` seat: "urn:vks:signer:12345678-1234-1234-1234-123456789abc"`), true)
+	validateText(t, v, "HeldBackup", held(""), false)
+	for _, seat := range []string{
+		`""`,
+		`"party1"`,
+		`"urn:vks:seat:12345678-1234-1234-1234-123456789ABC"`,
+		`"urn:vks:host:12345678-1234-1234-1234-123456789abc"`,
+		`"urn:vks:seat:12345678-1234-1234-1234-123456789abc "`,
+	} {
+		validateText(t, v, "HeldBackup", held(` seat: `+seat), false)
+	}
+	// A held copy inside an inventory page is validated like any other.
+	validateText(t, v, "BackupInventory",
+		`vault_id: `+validID+` page_count: 1 backups: {account_id: `+validID+` backup_hash: `+validHash+` seat: "party1"}`, false)
+}
+
+func TestShareBackupCanonicalBound(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	for _, tc := range []struct {
+		size  int
+		valid bool
+	}{{1, true}, {270336, true}, {270337, false}} {
+		m := dynamicpb.NewMessage(messageDescriptor(t, "ShareBackup"))
+		m.Set(m.Descriptor().Fields().ByName("canonical"), protoreflect.ValueOfBytes(make([]byte, tc.size)))
+		m.Set(m.Descriptor().Fields().ByName("identity_signature"), protoreflect.ValueOfBytes(make([]byte, 64)))
+		if (v.Validate(m) == nil) != tc.valid {
+			t.Errorf("ShareBackup canonical of %d bytes: validity = %t, want %t", tc.size, v.Validate(m) == nil, tc.valid)
+		}
+	}
+}
+
+func TestBackupRoundDeadlineIsPositive(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const key = `{canonical: "opaque" identity_signature: ` + validSig + `}`
+	start := `account_id: ` + validID + ` round_id: ` + validID + ` vault_hash: ` + validHash +
+		` recovery_keys: ` + key + ` recovery_keys: ` + key
+	validateText(t, v, "BackupRoundStart", start+` round_deadline_unix_ms: 1`, true)
+	validateText(t, v, "BackupRoundStart", start+` round_deadline_unix_ms: 0`, false)
+	validateText(t, v, "BackupRoundStart", start+` round_deadline_unix_ms: -1`, false)
+	validateText(t, v, "BackupRoundStart", start, false)
+}
+
+// The account certificate is optional; when present it is validated like any other.
+func TestBackupRoundStartCertificateIsOptional(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const key = `{canonical: "opaque" identity_signature: ` + validSig + `}`
+	start := `account_id: ` + validID + ` round_id: ` + validID + ` vault_hash: ` + validHash +
+		` recovery_keys: ` + key + ` recovery_keys: ` + key + ` round_deadline_unix_ms: 1`
+	validateText(t, v, "BackupRoundStart", start, true)
+	validateText(t, v, "BackupRoundStart", start+` account_certificate: {certificate_canonical: "opaque"}`, true)
+	validateText(t, v, "BackupRoundStart", start+` account_certificate: {}`, false)
+}

@@ -31,6 +31,10 @@ export message SignerFrame {
     SignerBundleRequest signer_bundle_request = 13;
     VaultConflictReport vault_conflict_report = 15;
     VaultLineageRequest vault_lineage_request = 16;
+    RecoveryKeyAnnouncement recovery_key_announcement = 17;
+    BackupInventory backup_inventory = 18;
+    ShareBackup share_backup = 19;
+    BackupAttestation backup_attestation = 20;
   }
 }
 
@@ -58,5 +62,10 @@ export message HubFrame {
     UpdateRequired update_required = 18;
     VaultRevisionNotice vault_revision_notice = 19;
     VaultLineage vault_lineage = 20;
+    BackupInventoryRequest backup_inventory_request = 21;
+    BackupRoundStart backup_round_start = 22;
+    ShareBackups share_backups = 23;
+    OwnDecisions own_decisions = 26;
+    BackupRoundResult backup_round_result = 27;
   }
 }

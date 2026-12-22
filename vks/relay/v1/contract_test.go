@@ -67,6 +67,10 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		13: "signer_bundle_request",
 		15: "vault_conflict_report",
 		16: "vault_lineage_request",
+		17: "recovery_key_announcement",
+		18: "backup_inventory",
+		19: "share_backup",
+		20: "backup_attestation",
 	})
 	assertReservedNumber(t, "SignerFrame", 5)
 
@@ -88,6 +92,11 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		18: "update_required",
 		19: "vault_revision_notice",
 		20: "vault_lineage",
+		21: "backup_inventory_request",
+		22: "backup_round_start",
+		23: "share_backups",
+		26: "own_decisions",
+		27: "backup_round_result",
 	})
 	assertReservedNumber(t, "HubFrame", 6)
 	assertReservedNumber(t, "HubFrame", 7)
@@ -104,6 +113,16 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 	assertOneofCaseTargetsMessage(t, "SignerFrame", 16, "VaultLineageRequest")
 	assertOneofCaseTargetsMessage(t, "HubFrame", 19, "VaultRevisionNotice")
 	assertOneofCaseTargetsMessage(t, "HubFrame", 20, "VaultLineage")
+
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 17, "RecoveryKeyAnnouncement")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 18, "BackupInventory")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 19, "ShareBackup")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 20, "BackupAttestation")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 21, "BackupInventoryRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 22, "BackupRoundStart")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 23, "ShareBackups")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 26, "OwnDecisions")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 27, "BackupRoundResult")
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -399,12 +418,48 @@ func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *test
 	for _, frame := range []string{"HubFrame", "SignerFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
 		for index := 0; index < fields.Len(); index++ {
-			name := strings.ToLower(string(fields.Get(index).Name()))
-			for _, forbidden := range []string{"enroll", "recover", "refresh", "reshare", "backup", "capabilit", "activity", "ack", "group"} {
-				if strings.Contains(name, forbidden) {
-					t.Errorf("%s has forbidden stream field %s", frame, name)
-				}
+			if name := string(fields.Get(index).Name()); forbiddenFrameFieldName(name) {
+				t.Errorf("%s has forbidden stream field %s", frame, name)
 			}
+		}
+	}
+}
+
+// forbiddenFrameFieldName reports whether a stream frame field name contains a forbidden
+// substring and is not one of the allowed frame fields.
+func forbiddenFrameFieldName(name string) bool {
+	name = strings.ToLower(name)
+	// Frame fields that carry the replacement surface by name. Everything else keeps every forbidden substring.
+	allowed := map[string]bool{
+		"recovery_key_announcement": true, "backup_inventory": true, "backup_inventory_request": true,
+		"backup_round_start": true, "backup_round_result": true, "share_backup": true,
+		"share_backups": true, "backup_attestation": true,
+	}
+	if allowed[name] {
+		return false
+	}
+	for _, forbidden := range []string{"enroll", "recover", "refresh", "reshare", "backup", "capabilit", "activity", "ack", "group"} {
+		if strings.Contains(name, forbidden) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestGuardStillForbidsOtherBackupAndRecoveryNames(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"backup_request", "recover_share", "relay_ack", "backup_ack", "refresh_shares"} {
+		if !forbiddenFrameFieldName(name) {
+			t.Errorf("frame field name %s is allowed, want forbidden", name)
+		}
+	}
+	for _, name := range []string{
+		"recovery_key_announcement", "backup_inventory", "backup_inventory_request", "backup_round_start",
+		"backup_round_result", "share_backup", "share_backups", "backup_attestation",
+	} {
+		if forbiddenFrameFieldName(name) {
+			t.Errorf("frame field name %s is forbidden, want allowed", name)
 		}
 	}
 }

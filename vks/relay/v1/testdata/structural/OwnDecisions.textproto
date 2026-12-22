@@ -1,0 +1,3 @@
+# vks.relay.v1.OwnDecisions
+# Structural fixture only: opaque canonical bytes are verified by applications.
+vault_id: "1234567890123456" decisions: {acceptance_canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"} recovery_keys: {canonical: "opaque" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"}

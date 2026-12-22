@@ -1162,11 +1162,1612 @@ func (b0 VaultLineage_builder) Build() *VaultLineage {
 	return m0
 }
 
+// RecoveryKeyAnnouncement carries an exact signed canonical core RecoveryKey artifact: a
+// seat holder's announcement of its newest recovery key for one vault, with the issues it
+// still holds. Receivers check the signature under the identity key that the vault version
+// records for the announcing signer.
+type RecoveryKeyAnnouncement struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *RecoveryKeyAnnouncement) Reset() {
+	*x = RecoveryKeyAnnouncement{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecoveryKeyAnnouncement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecoveryKeyAnnouncement) ProtoMessage() {}
+
+func (x *RecoveryKeyAnnouncement) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *RecoveryKeyAnnouncement) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *RecoveryKeyAnnouncement) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *RecoveryKeyAnnouncement) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *RecoveryKeyAnnouncement) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *RecoveryKeyAnnouncement) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *RecoveryKeyAnnouncement) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *RecoveryKeyAnnouncement) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *RecoveryKeyAnnouncement) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type RecoveryKeyAnnouncement_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 RecoveryKeyAnnouncement_builder) Build() *RecoveryKeyAnnouncement {
+	m0 := &RecoveryKeyAnnouncement{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
+// BackupInventoryRequest asks a signer for the share backup copies it holds for one vault.
+// The signer answers with BackupInventory pages.
+type BackupInventoryRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *BackupInventoryRequest) Reset() {
+	*x = BackupInventoryRequest{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupInventoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupInventoryRequest) ProtoMessage() {}
+
+func (x *BackupInventoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BackupInventoryRequest) GetVaultId() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultId
+	}
+	return nil
+}
+
+func (x *BackupInventoryRequest) SetVaultId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+}
+
+func (x *BackupInventoryRequest) HasVaultId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *BackupInventoryRequest) ClearVaultId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_VaultId = nil
+}
+
+type BackupInventoryRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	VaultId []byte
+}
+
+func (b0 BackupInventoryRequest_builder) Build() *BackupInventoryRequest {
+	m0 := &BackupInventoryRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		x.xxx_hidden_VaultId = b.VaultId
+	}
+	return m0
+}
+
+// BackupInventory is one page of the share backup copies a signer holds for one vault. It
+// is unsigned and states only what the signer reports to hold; it is never evidence that a
+// copy exists or is valid. Pages are numbered from 0 to page_count - 1.
+type BackupInventory struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
+	xxx_hidden_Page        uint32                 `protobuf:"varint,2,opt,name=page"`
+	xxx_hidden_PageCount   uint32                 `protobuf:"varint,3,opt,name=page_count,json=pageCount"`
+	xxx_hidden_Backups     *[]*HeldBackup         `protobuf:"bytes,4,rep,name=backups"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *BackupInventory) Reset() {
+	*x = BackupInventory{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupInventory) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupInventory) ProtoMessage() {}
+
+func (x *BackupInventory) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BackupInventory) GetVaultId() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultId
+	}
+	return nil
+}
+
+func (x *BackupInventory) GetPage() uint32 {
+	if x != nil {
+		return x.xxx_hidden_Page
+	}
+	return 0
+}
+
+func (x *BackupInventory) GetPageCount() uint32 {
+	if x != nil {
+		return x.xxx_hidden_PageCount
+	}
+	return 0
+}
+
+func (x *BackupInventory) GetBackups() []*HeldBackup {
+	if x != nil {
+		if x.xxx_hidden_Backups != nil {
+			return *x.xxx_hidden_Backups
+		}
+	}
+	return nil
+}
+
+func (x *BackupInventory) SetVaultId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
+}
+
+func (x *BackupInventory) SetPage(v uint32) {
+	x.xxx_hidden_Page = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
+}
+
+func (x *BackupInventory) SetPageCount(v uint32) {
+	x.xxx_hidden_PageCount = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+}
+
+func (x *BackupInventory) SetBackups(v []*HeldBackup) {
+	x.xxx_hidden_Backups = &v
+}
+
+func (x *BackupInventory) HasVaultId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *BackupInventory) HasPage() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *BackupInventory) HasPageCount() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *BackupInventory) ClearVaultId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_VaultId = nil
+}
+
+func (x *BackupInventory) ClearPage() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Page = 0
+}
+
+func (x *BackupInventory) ClearPageCount() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_PageCount = 0
+}
+
+type BackupInventory_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	VaultId []byte
+	// Zero-based.
+	Page      *uint32
+	PageCount *uint32
+	Backups   []*HeldBackup
+}
+
+func (b0 BackupInventory_builder) Build() *BackupInventory {
+	m0 := &BackupInventory{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
+		x.xxx_hidden_VaultId = b.VaultId
+	}
+	if b.Page != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
+		x.xxx_hidden_Page = *b.Page
+	}
+	if b.PageCount != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		x.xxx_hidden_PageCount = *b.PageCount
+	}
+	x.xxx_hidden_Backups = &b.Backups
+	return m0
+}
+
+// HeldBackup names one share backup copy by account, seat and the copy's hash.
+type HeldBackup struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_Seat        *string                `protobuf:"bytes,2,opt,name=seat"`
+	xxx_hidden_BackupHash  []byte                 `protobuf:"bytes,3,opt,name=backup_hash,json=backupHash"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *HeldBackup) Reset() {
+	*x = HeldBackup{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeldBackup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeldBackup) ProtoMessage() {}
+
+func (x *HeldBackup) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *HeldBackup) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *HeldBackup) GetSeat() string {
+	if x != nil {
+		if x.xxx_hidden_Seat != nil {
+			return *x.xxx_hidden_Seat
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *HeldBackup) GetBackupHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_BackupHash
+	}
+	return nil
+}
+
+func (x *HeldBackup) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *HeldBackup) SetSeat(v string) {
+	x.xxx_hidden_Seat = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *HeldBackup) SetBackupHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_BackupHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *HeldBackup) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *HeldBackup) HasSeat() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *HeldBackup) HasBackupHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *HeldBackup) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *HeldBackup) ClearSeat() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Seat = nil
+}
+
+func (x *HeldBackup) ClearBackupHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_BackupHash = nil
+}
+
+type HeldBackup_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId  []byte
+	Seat       *string
+	BackupHash []byte
+}
+
+func (b0 HeldBackup_builder) Build() *HeldBackup {
+	m0 := &HeldBackup{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.Seat != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_Seat = b.Seat
+	}
+	if b.BackupHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_BackupHash = b.BackupHash
+	}
+	return m0
+}
+
+// BackupRoundStart asks the holders of one vault version to make share backups of one
+// account, encrypted to the recovery keys it carries. Receivers verify every announcement
+// themselves and build the recovery key set from them before they encrypt anything. The
+// account certificate is present for a signer that does not hold the account's state or
+// holds an older one; the receiver verifies it itself.
+type BackupRoundStart struct {
+	state                          protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_AccountId           []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_RoundId             []byte                      `protobuf:"bytes,2,opt,name=round_id,json=roundId"`
+	xxx_hidden_VaultHash           []byte                      `protobuf:"bytes,3,opt,name=vault_hash,json=vaultHash"`
+	xxx_hidden_RecoveryKeys        *[]*RecoveryKeyAnnouncement `protobuf:"bytes,4,rep,name=recovery_keys,json=recoveryKeys"`
+	xxx_hidden_AccountCertificate  *AccountCertificate         `protobuf:"bytes,5,opt,name=account_certificate,json=accountCertificate"`
+	xxx_hidden_RoundDeadlineUnixMs int64                       `protobuf:"varint,6,opt,name=round_deadline_unix_ms,json=roundDeadlineUnixMs"`
+	XXX_raceDetectHookData         protoimpl.RaceDetectHookData
+	XXX_presence                   [1]uint32
+	unknownFields                  protoimpl.UnknownFields
+	sizeCache                      protoimpl.SizeCache
+}
+
+func (x *BackupRoundStart) Reset() {
+	*x = BackupRoundStart{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupRoundStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupRoundStart) ProtoMessage() {}
+
+func (x *BackupRoundStart) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BackupRoundStart) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *BackupRoundStart) GetRoundId() []byte {
+	if x != nil {
+		return x.xxx_hidden_RoundId
+	}
+	return nil
+}
+
+func (x *BackupRoundStart) GetVaultHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultHash
+	}
+	return nil
+}
+
+func (x *BackupRoundStart) GetRecoveryKeys() []*RecoveryKeyAnnouncement {
+	if x != nil {
+		if x.xxx_hidden_RecoveryKeys != nil {
+			return *x.xxx_hidden_RecoveryKeys
+		}
+	}
+	return nil
+}
+
+func (x *BackupRoundStart) GetAccountCertificate() *AccountCertificate {
+	if x != nil {
+		return x.xxx_hidden_AccountCertificate
+	}
+	return nil
+}
+
+func (x *BackupRoundStart) GetRoundDeadlineUnixMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_RoundDeadlineUnixMs
+	}
+	return 0
+}
+
+func (x *BackupRoundStart) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+}
+
+func (x *BackupRoundStart) SetRoundId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_RoundId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+}
+
+func (x *BackupRoundStart) SetVaultHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+}
+
+func (x *BackupRoundStart) SetRecoveryKeys(v []*RecoveryKeyAnnouncement) {
+	x.xxx_hidden_RecoveryKeys = &v
+}
+
+func (x *BackupRoundStart) SetAccountCertificate(v *AccountCertificate) {
+	x.xxx_hidden_AccountCertificate = v
+}
+
+func (x *BackupRoundStart) SetRoundDeadlineUnixMs(v int64) {
+	x.xxx_hidden_RoundDeadlineUnixMs = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 6)
+}
+
+func (x *BackupRoundStart) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *BackupRoundStart) HasRoundId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *BackupRoundStart) HasVaultHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *BackupRoundStart) HasAccountCertificate() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_AccountCertificate != nil
+}
+
+func (x *BackupRoundStart) HasRoundDeadlineUnixMs() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 5)
+}
+
+func (x *BackupRoundStart) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *BackupRoundStart) ClearRoundId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_RoundId = nil
+}
+
+func (x *BackupRoundStart) ClearVaultHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_VaultHash = nil
+}
+
+func (x *BackupRoundStart) ClearAccountCertificate() {
+	x.xxx_hidden_AccountCertificate = nil
+}
+
+func (x *BackupRoundStart) ClearRoundDeadlineUnixMs() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 5)
+	x.xxx_hidden_RoundDeadlineUnixMs = 0
+}
+
+type BackupRoundStart_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId []byte
+	RoundId   []byte
+	// The hash of the vault version the round is for.
+	VaultHash           []byte
+	RecoveryKeys        []*RecoveryKeyAnnouncement
+	AccountCertificate  *AccountCertificate
+	RoundDeadlineUnixMs *int64
+}
+
+func (b0 BackupRoundStart_builder) Build() *BackupRoundStart {
+	m0 := &BackupRoundStart{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.RoundId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		x.xxx_hidden_RoundId = b.RoundId
+	}
+	if b.VaultHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		x.xxx_hidden_VaultHash = b.VaultHash
+	}
+	x.xxx_hidden_RecoveryKeys = &b.RecoveryKeys
+	x.xxx_hidden_AccountCertificate = b.AccountCertificate
+	if b.RoundDeadlineUnixMs != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 6)
+		x.xxx_hidden_RoundDeadlineUnixMs = *b.RoundDeadlineUnixMs
+	}
+	return m0
+}
+
+// ShareBackup carries an exact signed canonical core ShareBackup artifact: one holder's
+// encrypted backup of its share for one seat in one backup round.
+type ShareBackup struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *ShareBackup) Reset() {
+	*x = ShareBackup{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareBackup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareBackup) ProtoMessage() {}
+
+func (x *ShareBackup) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareBackup) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *ShareBackup) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *ShareBackup) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *ShareBackup) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *ShareBackup) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareBackup) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareBackup) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *ShareBackup) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type ShareBackup_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 ShareBackup_builder) Build() *ShareBackup {
+	m0 := &ShareBackup{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
+// ShareBackups delivers the share backups of one backup round to the holders of the round's
+// vault version. Its fields only route it: each receiver checks every copy against the
+// round itself before it stores or attests anything.
+type ShareBackups struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_RoundId     []byte                 `protobuf:"bytes,2,opt,name=round_id,json=roundId"`
+	xxx_hidden_VaultHash   []byte                 `protobuf:"bytes,3,opt,name=vault_hash,json=vaultHash"`
+	xxx_hidden_Backups     *[]*ShareBackup        `protobuf:"bytes,4,rep,name=backups"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ShareBackups) Reset() {
+	*x = ShareBackups{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShareBackups) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShareBackups) ProtoMessage() {}
+
+func (x *ShareBackups) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ShareBackups) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *ShareBackups) GetRoundId() []byte {
+	if x != nil {
+		return x.xxx_hidden_RoundId
+	}
+	return nil
+}
+
+func (x *ShareBackups) GetVaultHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultHash
+	}
+	return nil
+}
+
+func (x *ShareBackups) GetBackups() []*ShareBackup {
+	if x != nil {
+		if x.xxx_hidden_Backups != nil {
+			return *x.xxx_hidden_Backups
+		}
+	}
+	return nil
+}
+
+func (x *ShareBackups) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
+}
+
+func (x *ShareBackups) SetRoundId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_RoundId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
+}
+
+func (x *ShareBackups) SetVaultHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+}
+
+func (x *ShareBackups) SetBackups(v []*ShareBackup) {
+	x.xxx_hidden_Backups = &v
+}
+
+func (x *ShareBackups) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *ShareBackups) HasRoundId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *ShareBackups) HasVaultHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *ShareBackups) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *ShareBackups) ClearRoundId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_RoundId = nil
+}
+
+func (x *ShareBackups) ClearVaultHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_VaultHash = nil
+}
+
+type ShareBackups_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId []byte
+	RoundId   []byte
+	VaultHash []byte
+	Backups   []*ShareBackup
+}
+
+func (b0 ShareBackups_builder) Build() *ShareBackups {
+	m0 := &ShareBackups{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.RoundId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
+		x.xxx_hidden_RoundId = b.RoundId
+	}
+	if b.VaultHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		x.xxx_hidden_VaultHash = b.VaultHash
+	}
+	x.xxx_hidden_Backups = &b.Backups
+	return m0
+}
+
+// BackupAttestation carries an exact signed canonical core BackupAttestation artifact: a
+// holder's statement that it received and verified the copies of one backup round.
+type BackupAttestation struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *BackupAttestation) Reset() {
+	*x = BackupAttestation{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupAttestation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupAttestation) ProtoMessage() {}
+
+func (x *BackupAttestation) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BackupAttestation) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *BackupAttestation) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *BackupAttestation) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *BackupAttestation) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *BackupAttestation) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *BackupAttestation) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *BackupAttestation) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *BackupAttestation) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type BackupAttestation_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 BackupAttestation_builder) Build() *BackupAttestation {
+	m0 := &BackupAttestation{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
+// SignedBackupAttestation carries one holder's exact signed canonical core
+// BackupAttestation with the holder's identity public key. Receivers check the key against
+// the identity fingerprint the round's vault version records for that holder before they
+// verify the signature.
+type SignedBackupAttestation struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	xxx_hidden_IdentityPublicKey []byte                 `protobuf:"bytes,3,opt,name=identity_public_key,json=identityPublicKey"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *SignedBackupAttestation) Reset() {
+	*x = SignedBackupAttestation{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignedBackupAttestation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignedBackupAttestation) ProtoMessage() {}
+
+func (x *SignedBackupAttestation) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SignedBackupAttestation) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *SignedBackupAttestation) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *SignedBackupAttestation) GetIdentityPublicKey() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentityPublicKey
+	}
+	return nil
+}
+
+func (x *SignedBackupAttestation) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *SignedBackupAttestation) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *SignedBackupAttestation) SetIdentityPublicKey(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentityPublicKey = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *SignedBackupAttestation) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *SignedBackupAttestation) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *SignedBackupAttestation) HasIdentityPublicKey() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *SignedBackupAttestation) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *SignedBackupAttestation) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+func (x *SignedBackupAttestation) ClearIdentityPublicKey() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_IdentityPublicKey = nil
+}
+
+type SignedBackupAttestation_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+	IdentityPublicKey []byte
+}
+
+func (b0 SignedBackupAttestation_builder) Build() *SignedBackupAttestation {
+	m0 := &SignedBackupAttestation{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	if b.IdentityPublicKey != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_IdentityPublicKey = b.IdentityPublicKey
+	}
+	return m0
+}
+
+// BackupRoundResult delivers every holder's attestation of one backup round. The Hub sends
+// it once it holds an attestation from every holder of the round's vault version. The
+// message is unsigned and its fields only route it: the receiver treats the round as
+// confirmed only if the core round confirmation check passes over the attestations, and
+// never trusts key_set_hash or vault_hash here without that check.
+type BackupRoundResult struct {
+	state                   protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_VaultId      []byte                      `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
+	xxx_hidden_AccountId    []byte                      `protobuf:"bytes,2,opt,name=account_id,json=accountId"`
+	xxx_hidden_RoundId      []byte                      `protobuf:"bytes,3,opt,name=round_id,json=roundId"`
+	xxx_hidden_VaultHash    []byte                      `protobuf:"bytes,4,opt,name=vault_hash,json=vaultHash"`
+	xxx_hidden_KeySetHash   []byte                      `protobuf:"bytes,5,opt,name=key_set_hash,json=keySetHash"`
+	xxx_hidden_Attestations *[]*SignedBackupAttestation `protobuf:"bytes,6,rep,name=attestations"`
+	XXX_raceDetectHookData  protoimpl.RaceDetectHookData
+	XXX_presence            [1]uint32
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *BackupRoundResult) Reset() {
+	*x = BackupRoundResult{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupRoundResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupRoundResult) ProtoMessage() {}
+
+func (x *BackupRoundResult) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BackupRoundResult) GetVaultId() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultId
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) GetRoundId() []byte {
+	if x != nil {
+		return x.xxx_hidden_RoundId
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) GetVaultHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultHash
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) GetKeySetHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_KeySetHash
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) GetAttestations() []*SignedBackupAttestation {
+	if x != nil {
+		if x.xxx_hidden_Attestations != nil {
+			return *x.xxx_hidden_Attestations
+		}
+	}
+	return nil
+}
+
+func (x *BackupRoundResult) SetVaultId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 6)
+}
+
+func (x *BackupRoundResult) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 6)
+}
+
+func (x *BackupRoundResult) SetRoundId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_RoundId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 6)
+}
+
+func (x *BackupRoundResult) SetVaultHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 6)
+}
+
+func (x *BackupRoundResult) SetKeySetHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_KeySetHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 6)
+}
+
+func (x *BackupRoundResult) SetAttestations(v []*SignedBackupAttestation) {
+	x.xxx_hidden_Attestations = &v
+}
+
+func (x *BackupRoundResult) HasVaultId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *BackupRoundResult) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *BackupRoundResult) HasRoundId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *BackupRoundResult) HasVaultHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *BackupRoundResult) HasKeySetHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
+}
+
+func (x *BackupRoundResult) ClearVaultId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_VaultId = nil
+}
+
+func (x *BackupRoundResult) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *BackupRoundResult) ClearRoundId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_RoundId = nil
+}
+
+func (x *BackupRoundResult) ClearVaultHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_VaultHash = nil
+}
+
+func (x *BackupRoundResult) ClearKeySetHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 4)
+	x.xxx_hidden_KeySetHash = nil
+}
+
+type BackupRoundResult_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	VaultId   []byte
+	AccountId []byte
+	RoundId   []byte
+	// The hash of the round's vault version.
+	VaultHash    []byte
+	KeySetHash   []byte
+	Attestations []*SignedBackupAttestation
+}
+
+func (b0 BackupRoundResult_builder) Build() *BackupRoundResult {
+	m0 := &BackupRoundResult{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 6)
+		x.xxx_hidden_VaultId = b.VaultId
+	}
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 6)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.RoundId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 6)
+		x.xxx_hidden_RoundId = b.RoundId
+	}
+	if b.VaultHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 6)
+		x.xxx_hidden_VaultHash = b.VaultHash
+	}
+	if b.KeySetHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 6)
+		x.xxx_hidden_KeySetHash = b.KeySetHash
+	}
+	x.xxx_hidden_Attestations = &b.Attestations
+	return m0
+}
+
+// OwnDecisions returns to a signer its own signed vault decisions and recovery key
+// announcements for one vault. The receiver verifies each of them under its own identity
+// key and ignores any it did not make.
+type OwnDecisions struct {
+	state                   protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_VaultId      []byte                      `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
+	xxx_hidden_Decisions    *[]*VaultAcceptance         `protobuf:"bytes,2,rep,name=decisions"`
+	xxx_hidden_RecoveryKeys *[]*RecoveryKeyAnnouncement `protobuf:"bytes,3,rep,name=recovery_keys,json=recoveryKeys"`
+	XXX_raceDetectHookData  protoimpl.RaceDetectHookData
+	XXX_presence            [1]uint32
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *OwnDecisions) Reset() {
+	*x = OwnDecisions{}
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OwnDecisions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OwnDecisions) ProtoMessage() {}
+
+func (x *OwnDecisions) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_signer_replacement_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *OwnDecisions) GetVaultId() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultId
+	}
+	return nil
+}
+
+func (x *OwnDecisions) GetDecisions() []*VaultAcceptance {
+	if x != nil {
+		if x.xxx_hidden_Decisions != nil {
+			return *x.xxx_hidden_Decisions
+		}
+	}
+	return nil
+}
+
+func (x *OwnDecisions) GetRecoveryKeys() []*RecoveryKeyAnnouncement {
+	if x != nil {
+		if x.xxx_hidden_RecoveryKeys != nil {
+			return *x.xxx_hidden_RecoveryKeys
+		}
+	}
+	return nil
+}
+
+func (x *OwnDecisions) SetVaultId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *OwnDecisions) SetDecisions(v []*VaultAcceptance) {
+	x.xxx_hidden_Decisions = &v
+}
+
+func (x *OwnDecisions) SetRecoveryKeys(v []*RecoveryKeyAnnouncement) {
+	x.xxx_hidden_RecoveryKeys = &v
+}
+
+func (x *OwnDecisions) HasVaultId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *OwnDecisions) ClearVaultId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_VaultId = nil
+}
+
+type OwnDecisions_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	VaultId      []byte
+	Decisions    []*VaultAcceptance
+	RecoveryKeys []*RecoveryKeyAnnouncement
+}
+
+func (b0 OwnDecisions_builder) Build() *OwnDecisions {
+	m0 := &OwnDecisions{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_VaultId = b.VaultId
+	}
+	x.xxx_hidden_Decisions = &b.Decisions
+	x.xxx_hidden_RecoveryKeys = &b.RecoveryKeys
+	return m0
+}
+
 var File_vks_relay_v1_signer_replacement_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\n" +
-	"%vks/relay/v1/signer_replacement.proto\x12\fvks.relay.v1\x1a\x1bbuf/validate/validate.proto\"\xcb\x01\n" +
+	"%vks/relay/v1/signer_replacement.proto\x12\fvks.relay.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1avks/relay/v1/control.proto\"\xcb\x01\n" +
 	"\x13SignedVaultDecision\x12=\n" +
 	"\x14acceptance_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x13acceptanceCanonical\x129\n" +
@@ -1210,22 +2811,118 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\bvault_id\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12B\n" +
 	"\bversions\x18\x02 \x03(\v2\x1a.vks.relay.v1.VaultVersionB\n" +
-	"\xbaH\a\x92\x01\x04\b\x01\x10@R\bversionsX\x02B\xb1\x01\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10@R\bversionsX\x02\"\x80\x01\n" +
+	"\x17RecoveryKeyAnnouncement\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"A\n" +
+	"\x16BackupInventoryRequest\x12%\n" +
+	"\bvault_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultIdX\x02\"\x8e\x02\n" +
+	"\x0fBackupInventory\x12%\n" +
+	"\bvault_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12\x12\n" +
+	"\x04page\x18\x02 \x01(\rR\x04page\x12)\n" +
+	"\n" +
+	"page_count\x18\x03 \x01(\rB\n" +
+	"\xbaH\a*\x05\x18\x80  \x00R\tpageCount\x12=\n" +
+	"\abackups\x18\x04 \x03(\v2\x18.vks.relay.v1.HeldBackupB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\abackups:T\xbaHQ\x1aO\n" +
+	"\rpage_in_range\x12!page must be less than page_count\x1a\x1bthis.page < this.page_countX\x02\"\xef\x01\n" +
+	"\n" +
+	"HeldBackup\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12r\n" +
+	"\x04seat\x18\x02 \x01(\tB^\xbaH[\xc8\x01\x01rV2T^urn:vks:(seat|signer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$R\x04seat\x12B\n" +
+	"\vbackup_hash\x18\x03 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\n" +
+	"backupHash\"\x94\x03\n" +
+	"\x10BackupRoundStart\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12%\n" +
+	"\bround_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\aroundId\x12@\n" +
+	"\n" +
+	"vault_hash\x18\x03 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\tvaultHash\x12V\n" +
+	"\rrecovery_keys\x18\x04 \x03(\v2%.vks.relay.v1.RecoveryKeyAnnouncementB\n" +
+	"\xbaH\a\x92\x01\x04\b\x02\x10\x05R\frecoveryKeys\x12Q\n" +
+	"\x13account_certificate\x18\x05 \x01(\v2 .vks.relay.v1.AccountCertificateR\x12accountCertificate\x12?\n" +
+	"\x16round_deadline_unix_ms\x18\x06 \x01(\x03B\n" +
+	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x13roundDeadlineUnixMsX\x02\"x\n" +
+	"\vShareBackup\x12,\n" +
+	"\tcanonical\x18\x01 \x01(\fB\x0e\xbaH\v\xc8\x01\x01z\x06\x10\x01\x18\x80\xc0\x10R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xe5\x01\n" +
+	"\fShareBackups\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12%\n" +
+	"\bround_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\aroundId\x12@\n" +
+	"\n" +
+	"vault_hash\x18\x03 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\tvaultHash\x12?\n" +
+	"\abackups\x18\x04 \x03(\v2\x19.vks.relay.v1.ShareBackupB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10\x05R\abackupsX\x02\"z\n" +
+	"\x11BackupAttestation\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xba\x01\n" +
+	"\x17SignedBackupAttestation\x12(\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x12:\n" +
+	"\x13identity_public_key\x18\x03 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h R\x11identityPublicKey\"\xec\x02\n" +
+	"\x11BackupRoundResult\x12%\n" +
+	"\bvault_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12)\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12%\n" +
+	"\bround_id\x18\x03 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\aroundId\x12@\n" +
+	"\n" +
+	"vault_hash\x18\x04 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\tvaultHash\x12C\n" +
+	"\fkey_set_hash\x18\x05 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\n" +
+	"keySetHash\x12U\n" +
+	"\fattestations\x18\x06 \x03(\v2%.vks.relay.v1.SignedBackupAttestationB\n" +
+	"\xbaH\a\x92\x01\x04\b\x02\x10\x05R\fattestationsX\x02\"\xd6\x01\n" +
+	"\fOwnDecisions\x12%\n" +
+	"\bvault_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12F\n" +
+	"\tdecisions\x18\x02 \x03(\v2\x1d.vks.relay.v1.VaultAcceptanceB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\tdecisions\x12U\n" +
+	"\rrecovery_keys\x18\x03 \x03(\v2%.vks.relay.v1.RecoveryKeyAnnouncementB\t\xbaH\x06\x92\x01\x03\x10\x80\bR\frecoveryKeysX\x02B\xb1\x01\n" +
 	"\x10com.vks.relay.v1B\x16SignerReplacementProtoZ2github.com/vilna-io/vks-proto/vks/relay/v1;relayv1\xa2\x02\x03VRX\xaa\x02\fVks.Relay.V1\xca\x02\fVks\\Relay\\V1\xe2\x02\x18Vks\\Relay\\V1\\GPBMetadata\xea\x02\x0eVks::Relay::V1\x92\x03\x00b\beditionsp\xe9\a"
 
-var file_vks_relay_v1_signer_replacement_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_vks_relay_v1_signer_replacement_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_vks_relay_v1_signer_replacement_proto_goTypes = []any{
-	(*SignedVaultDecision)(nil),   // 0: vks.relay.v1.SignedVaultDecision
-	(*VaultVersion)(nil),          // 1: vks.relay.v1.VaultVersion
-	(*VaultRevisionNotice)(nil),   // 2: vks.relay.v1.VaultRevisionNotice
-	(*VaultRevisionAccepted)(nil), // 3: vks.relay.v1.VaultRevisionAccepted
-	(*VaultRevisionRejected)(nil), // 4: vks.relay.v1.VaultRevisionRejected
-	(*VaultRevisionExpired)(nil),  // 5: vks.relay.v1.VaultRevisionExpired
-	(*VaultRevisionStopped)(nil),  // 6: vks.relay.v1.VaultRevisionStopped
-	(*VaultRevisionProposed)(nil), // 7: vks.relay.v1.VaultRevisionProposed
-	(*VaultConflictReport)(nil),   // 8: vks.relay.v1.VaultConflictReport
-	(*VaultLineageRequest)(nil),   // 9: vks.relay.v1.VaultLineageRequest
-	(*VaultLineage)(nil),          // 10: vks.relay.v1.VaultLineage
+	(*SignedVaultDecision)(nil),     // 0: vks.relay.v1.SignedVaultDecision
+	(*VaultVersion)(nil),            // 1: vks.relay.v1.VaultVersion
+	(*VaultRevisionNotice)(nil),     // 2: vks.relay.v1.VaultRevisionNotice
+	(*VaultRevisionAccepted)(nil),   // 3: vks.relay.v1.VaultRevisionAccepted
+	(*VaultRevisionRejected)(nil),   // 4: vks.relay.v1.VaultRevisionRejected
+	(*VaultRevisionExpired)(nil),    // 5: vks.relay.v1.VaultRevisionExpired
+	(*VaultRevisionStopped)(nil),    // 6: vks.relay.v1.VaultRevisionStopped
+	(*VaultRevisionProposed)(nil),   // 7: vks.relay.v1.VaultRevisionProposed
+	(*VaultConflictReport)(nil),     // 8: vks.relay.v1.VaultConflictReport
+	(*VaultLineageRequest)(nil),     // 9: vks.relay.v1.VaultLineageRequest
+	(*VaultLineage)(nil),            // 10: vks.relay.v1.VaultLineage
+	(*RecoveryKeyAnnouncement)(nil), // 11: vks.relay.v1.RecoveryKeyAnnouncement
+	(*BackupInventoryRequest)(nil),  // 12: vks.relay.v1.BackupInventoryRequest
+	(*BackupInventory)(nil),         // 13: vks.relay.v1.BackupInventory
+	(*HeldBackup)(nil),              // 14: vks.relay.v1.HeldBackup
+	(*BackupRoundStart)(nil),        // 15: vks.relay.v1.BackupRoundStart
+	(*ShareBackup)(nil),             // 16: vks.relay.v1.ShareBackup
+	(*ShareBackups)(nil),            // 17: vks.relay.v1.ShareBackups
+	(*BackupAttestation)(nil),       // 18: vks.relay.v1.BackupAttestation
+	(*SignedBackupAttestation)(nil), // 19: vks.relay.v1.SignedBackupAttestation
+	(*BackupRoundResult)(nil),       // 20: vks.relay.v1.BackupRoundResult
+	(*OwnDecisions)(nil),            // 21: vks.relay.v1.OwnDecisions
+	(*AccountCertificate)(nil),      // 22: vks.relay.v1.AccountCertificate
+	(*VaultAcceptance)(nil),         // 23: vks.relay.v1.VaultAcceptance
 }
 var file_vks_relay_v1_signer_replacement_proto_depIdxs = []int32{
 	0,  // 0: vks.relay.v1.VaultVersion.acceptances:type_name -> vks.relay.v1.SignedVaultDecision
@@ -1240,11 +2937,18 @@ var file_vks_relay_v1_signer_replacement_proto_depIdxs = []int32{
 	1,  // 9: vks.relay.v1.VaultConflictReport.own_version:type_name -> vks.relay.v1.VaultVersion
 	1,  // 10: vks.relay.v1.VaultConflictReport.conflicting_version:type_name -> vks.relay.v1.VaultVersion
 	1,  // 11: vks.relay.v1.VaultLineage.versions:type_name -> vks.relay.v1.VaultVersion
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	14, // 12: vks.relay.v1.BackupInventory.backups:type_name -> vks.relay.v1.HeldBackup
+	11, // 13: vks.relay.v1.BackupRoundStart.recovery_keys:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
+	22, // 14: vks.relay.v1.BackupRoundStart.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	16, // 15: vks.relay.v1.ShareBackups.backups:type_name -> vks.relay.v1.ShareBackup
+	19, // 16: vks.relay.v1.BackupRoundResult.attestations:type_name -> vks.relay.v1.SignedBackupAttestation
+	23, // 17: vks.relay.v1.OwnDecisions.decisions:type_name -> vks.relay.v1.VaultAcceptance
+	11, // 18: vks.relay.v1.OwnDecisions.recovery_keys:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_signer_replacement_proto_init() }
@@ -1252,6 +2956,7 @@ func file_vks_relay_v1_signer_replacement_proto_init() {
 	if File_vks_relay_v1_signer_replacement_proto != nil {
 		return
 	}
+	file_vks_relay_v1_control_proto_init()
 	file_vks_relay_v1_signer_replacement_proto_msgTypes[2].OneofWrappers = []any{
 		(*vaultRevisionNotice_AcceptedByAll)(nil),
 		(*vaultRevisionNotice_Rejected)(nil),
@@ -1265,7 +2970,7 @@ func file_vks_relay_v1_signer_replacement_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vks_relay_v1_signer_replacement_proto_rawDesc), len(file_vks_relay_v1_signer_replacement_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
