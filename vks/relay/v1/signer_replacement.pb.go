@@ -169,9 +169,10 @@ func (b0 SignedVaultDecision_builder) Build() *SignedVaultDecision {
 	return m0
 }
 
-// VaultVersion carries one exact canonical core VaultManifest with the acceptances that
-// make it final. The first version of a vault whose manifest uses layout 1 carries none:
-// its acceptances predate versioning and are not part of a lineage.
+// VaultVersion carries one exact canonical core VaultManifest with its participants'
+// acceptances. The acceptances alone never make the version final: see
+// VaultRevisionAccepted. The first version of a vault whose manifest uses layout 1 carries
+// none: its acceptances predate versioning and are not part of a lineage.
 type VaultVersion struct {
 	state                        protoimpl.MessageState  `protogen:"opaque.v1"`
 	xxx_hidden_ManifestCanonical []byte                  `protobuf:"bytes,1,opt,name=manifest_canonical,json=manifestCanonical"`
@@ -268,9 +269,10 @@ func (b0 VaultVersion_builder) Build() *VaultVersion {
 
 // VaultRevisionNotice is the Hub's statement of where a proposed vault version stands. It
 // goes to the version's participants and to the participants of the previous version that
-// the version removes, and it is repeated on connect. The outcome may be empty: that is
-// how an outcome added by a newer Hub decodes, and the reader treats it as unrecognised
-// and acts on nothing.
+// the version removes, and it is repeated on connect. No outcome is evidence by itself:
+// only the signed decisions it carries count, after the receiver verifies them. The outcome
+// may be empty: that is how an outcome added by a newer Hub decodes, and the reader treats
+// it as unrecognised and acts on nothing.
 type VaultRevisionNotice struct {
 	state                        protoimpl.MessageState        `protogen:"opaque.v1"`
 	xxx_hidden_ManifestCanonical []byte                        `protobuf:"bytes,1,opt,name=manifest_canonical,json=manifestCanonical"`
@@ -610,7 +612,13 @@ func (*vaultRevisionNotice_ClientStopped) isVaultRevisionNotice_Outcome() {}
 func (*vaultRevisionNotice_Proposed) isVaultRevisionNotice_Outcome() {}
 
 // VaultRevisionAccepted carries every participant's acceptance of the version. A receiver
-// verifies each of them itself before it treats the version as final.
+// treats the version as final only when it has itself verified the acceptance of every
+// participant of the version, under the identity key whose fingerprint the version records
+// for that participant, and the version follows, through a lineage the receiver verified
+// itself, from the receiver's own current final version of the vault, or, for a receiver
+// that holds none yet, from a version or vault hash it trusts by other means, with every
+// step a valid successor. Valid acceptances of the version's own participants prove nothing
+// about the vault the version claims to continue.
 type VaultRevisionAccepted struct {
 	state                  protoimpl.MessageState  `protogen:"opaque.v1"`
 	xxx_hidden_Acceptances *[]*SignedVaultDecision `protobuf:"bytes,1,rep,name=acceptances"`
@@ -670,7 +678,11 @@ func (b0 VaultRevisionAccepted_builder) Build() *VaultRevisionAccepted {
 	return m0
 }
 
-// VaultRevisionRejected carries the rejections that ended the version.
+// VaultRevisionRejected carries the rejections that ended the version. A signer acts on a
+// rejection only after it has verified that it is a rejection of this version's hash,
+// signed by a participant of this version under the identity key whose fingerprint the
+// version records for that participant. An unverified rejection changes nothing; in
+// particular, it does not release the signer's own acceptance.
 type VaultRevisionRejected struct {
 	state                 protoimpl.MessageState  `protogen:"opaque.v1"`
 	xxx_hidden_Rejections *[]*SignedVaultDecision `protobuf:"bytes,1,rep,name=rejections"`
@@ -794,8 +806,9 @@ func (b0 VaultRevisionExpired_builder) Build() *VaultRevisionExpired {
 }
 
 // VaultRevisionStopped states that the client, the party that decides the vault's
-// composition, stopped the revision. It asks participants that have not decided to reject
-// the version. It does not withdraw a version that every participant accepted.
+// composition, stopped the revision. It is the Hub's statement and never evidence that the
+// version is or is not final. It asks participants that have not decided to reject the
+// version. It does not withdraw a version that every participant accepted.
 type VaultRevisionStopped struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -840,13 +853,13 @@ func (b0 VaultRevisionStopped_builder) Build() *VaultRevisionStopped {
 }
 
 // VaultRevisionProposed carries no decision: manifest_canonical is the proposed version
-// itself, unsigned. It goes only to participants of the previous version that the
-// proposal removes, so that the operator of such a node can record the node's removal.
-// The node accepts that record only if the hash the operator entered equals the hash of
-// this manifest, the manifest's previous version is the node's current one, the version is
-// not withdrawn, and the node holds no other live acceptance or record on that previous
-// version. It is never evidence of acceptance or finality and never makes
-// the node act on the version.
+// itself, unsigned. It goes only to participants of the previous version that the proposal
+// removes, so that the operator of such a signer can record the signer's removal. The
+// signer accepts that record only if the hash the operator entered equals the hash of this
+// manifest, the manifest's previous version is the signer's current one, the version is not
+// withdrawn, and the signer holds no other live acceptance or record on that previous
+// version. It is never evidence of acceptance or finality and never makes the signer act on
+// the version.
 type VaultRevisionProposed struct {
 	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1168,8 +1181,11 @@ func (b0 VaultLineage_builder) Build() *VaultLineage {
 
 // RecoveryKeyAnnouncement carries an exact signed canonical core RecoveryKey artifact: a
 // seat holder's announcement of its newest recovery key for one vault, with the issues it
-// still holds. Receivers check the signature under the identity key whose fingerprint the
-// vault version records for the announcing signer.
+// still holds. The receiver takes the signer's identity public key from the signed
+// decisions of a lineage it verified itself, or from a signer catalogue lookup
+// (SignerFrame.signer_bundle_request and HubFrame.signer_bundle_result), and checks it
+// against the identity fingerprint its own vault version records for that signer before it
+// verifies the signature.
 type RecoveryKeyAnnouncement struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -1668,14 +1684,18 @@ func (b0 HeldBackup_builder) Build() *HeldBackup {
 }
 
 // BackupRoundStart asks the holders of one vault version to make share backups of one
-// account, encrypted to the recovery keys it carries. Receivers verify every announcement
-// themselves and build the recovery key set from them before they encrypt anything. An
-// announcement can be replayed, so a receiver refuses the round if, for any signer, the set
-// holds an announcement older than the newest one it has seen from that signer, or a
-// different key under an issue number it has already seen. The
-// account certificate is present for a signer that does not hold the account's state or
-// holds an older one; the receiver verifies it itself and requires it to lie on its own
-// chain of accepted versions.
+// account, encrypted to the recovery keys it carries. account_id, round_id and vault_hash
+// are the Hub's unsigned statement. A receiver takes part only when vault_hash is the hash
+// of its own current final version of the vault, and refuses a round for any other version,
+// because whoever names the version chooses who can decrypt the copies. It verifies every
+// announcement itself and builds the recovery key set for its own version from them before
+// it encrypts anything, never from a version or key set the frame implies. An announcement
+// can be replayed, so a receiver refuses the round if, for any signer, the set holds an
+// announcement older than the newest one it has seen from that signer, or a different key
+// under an issue number it has already seen. The account certificate is present for a
+// signer that does not hold the account's state or holds an older one; the receiver
+// verifies it itself as a final certificate, with its acceptances, and requires it to lie
+// on its own chain of accepted versions.
 type BackupRoundStart struct {
 	state                          protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -1893,7 +1913,11 @@ func (b0 BackupRoundStart_builder) Build() *BackupRoundStart {
 }
 
 // ShareBackup carries an exact signed canonical core ShareBackup artifact: one holder's
-// encrypted backup of the share of its own seat in one backup round.
+// encrypted backup of the share of its own seat in one backup round. The receiver takes the
+// signer's identity public key from the signed decisions of a lineage it verified itself,
+// or from a signer catalogue lookup (SignerFrame.signer_bundle_request and
+// HubFrame.signer_bundle_result), and checks it against the identity fingerprint its own
+// vault version records for that signer before it verifies the signature.
 type ShareBackup struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -2007,10 +2031,11 @@ func (b0 ShareBackup_builder) Build() *ShareBackup {
 
 // ShareBackups delivers the share backups of one backup round to the holders of the round's
 // vault version. Its fields only route it: each receiver checks every copy against the
-// round itself before it stores or attests anything. A frame carries at most one copy per
+// round itself, under the identity key of the copy's signer obtained as ShareBackup
+// describes, before it stores or attests anything. A frame carries at most one copy per
 // seat. The seat is named only inside each copy, so the receiver checks this itself: if a
-// frame holds two validly signed copies for one seat, the receiver keeps neither copy
-// from that frame.
+// frame holds two validly signed copies for one seat, the receiver keeps neither copy from
+// that frame.
 type ShareBackups struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -2898,16 +2923,16 @@ func (b0 KeyAttestation_builder) Build() *KeyAttestation {
 
 // ShareRestoreRequest asks a seat holder for its part in restoring the share of another
 // seat, the one named here, for that seat's new holder. manifest_canonical is the exact
-// canonical core AccountManifest of the account's new state. The other fields are the
-// Hub's unsigned statement and only route the request: the receiver decides from its own
-// state whether to answer with its part or a refusal, and refuses a request whose
-// account_id differs from the account manifest's. backup_hash selects one of the share
-// backup copies the signer holds for the seat; with include_backup the signer also
-// returns that copy. The account certificate is present for a signer that does not hold
-// the account's state; the receiver verifies it itself and requires it to lie on its own
-// chain of accepted versions. The receiver seals its part only to the encryption key its
-// own current vault version records for the seat's holder, never to a key this request
-// implies, and answers with a ShareRestorePart: its part or its refusal.
+// canonical core AccountManifest of the account's new state. The other fields are the Hub's
+// unsigned statement and only route the request: the receiver decides from its own state
+// whether to answer with its part or a refusal, and refuses a request whose account_id
+// differs from the account manifest's. backup_hash selects one of the share backup copies
+// the signer holds for the seat; with include_backup the signer also returns that copy. The
+// account certificate is present for a signer that does not hold the account's state; the
+// receiver verifies it itself as a final certificate, with its acceptances, and requires it
+// to lie on its own chain of accepted versions. The receiver seals its part only to the
+// encryption key its own current vault version records for the seat's holder, never to a
+// key this request implies, and answers with a ShareRestorePart: its part or its refusal.
 type ShareRestoreRequest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -3203,12 +3228,16 @@ func (b0 ShareRestoreRequest_builder) Build() *ShareRestoreRequest {
 	return m0
 }
 
-// ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a
-// seat holder's part in restoring another seat's share, sealed so that only that seat's
-// new holder can open it, or its refusal. backup serves a part that a signer sends alone
-// in answer to a ShareRestoreRequest: it is the share backup copy the request selected,
-// present only when the request asked for it and the part is not a refusal. A part inside
-// a ShareRestoreBundle carries none.
+// ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a seat
+// holder's part in restoring another seat's share, sealed so that only that seat's new
+// holder can open it, or its refusal. The receiver takes the signer's identity public key
+// from the signed decisions of a lineage it verified itself, or from a signer catalogue
+// lookup (SignerFrame.signer_bundle_request and HubFrame.signer_bundle_result), and checks
+// it against the identity fingerprint its own vault version records for that signer before
+// it verifies the signature. backup serves a part that a signer sends alone in answer to a
+// ShareRestoreRequest: it is the share backup copy the request selected, present only when
+// the request asked for it and the part is not a refusal. A part inside a
+// ShareRestoreBundle carries none.
 type ShareRestorePart struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -3346,17 +3375,22 @@ func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
 }
 
 // ShareRestoreBundle delivers to a seat's new holder what it needs to restore the seat's
-// share: the account's current certificate, the seat's share backup copy and the parts
-// the other seat holders sent. manifest_canonical is the exact canonical core
-// AccountManifest of the account's new state. The fields only route the bundle. The
-// receiver verifies the certificate and the copy itself. Before it uses any part, it checks
-// that every part names this bundle's account manifest, the hash of this bundle's backup,
-// the same attempt and seat, the receiver itself as the signer the part is for, and the
-// receiver's own current accepted vault version; that the signer of every part holds
-// another seat of that version and signed under the identity key whose fingerprint that
-// version records; and that no part is a refusal. A bundle that contains a refusal is
-// discarded as a whole. The receiver uses only the bundle's backup: no part inside a
-// bundle carries one. It answers with a ShareRestoreAttestation.
+// share: the account's current certificate, the seat's share backup copy and the parts the
+// other seat holders sent. manifest_canonical is the exact canonical core AccountManifest
+// of the account's new state. The fields only route the bundle. The receiver verifies the
+// certificate itself as a final certificate, with its acceptances, and verifies the copy
+// itself. Before it uses any part, it checks that every part names this bundle's account
+// manifest, the hash of this bundle's backup, the same attempt and seat, the receiver
+// itself as the signer the part is for, and the receiver's own current accepted vault
+// version; that the signer of every part holds another seat of that version and signed
+// under the identity key whose fingerprint that version records; and that no part is a
+// refusal. If a part is a refusal, the receiver uses none of the bundle's parts. The
+// receiver uses only the bundle's backup: no part inside a bundle carries one. It answers
+// with a ShareRestoreAttestation: the restored share, or a refusal when it cannot use the
+// bundle, with parts_inconsistent when the parts fail these checks, include a refusal or do
+// not decrypt the backup, backup_invalid when the backup does not verify or is not the one
+// the restore names, and certificate_invalid when the certificate does not verify or the
+// restored share is not the one it records for the seat.
 type ShareRestoreBundle struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
