@@ -905,8 +905,8 @@ func (b0 VaultRevisionProposed_builder) Build() *VaultRevisionProposed {
 
 // VaultConflictReport is a signer's unsigned report of two versions of one vault at the
 // same depth. The proof is the signed decisions inside: own_version is the reporter's
-// final version at that depth, and conflicting_version is a version withdrawn for the
-// reporter, with all its acceptances.
+// final version at that depth, and conflicting_version is another version at that
+// depth, with all its acceptances.
 type VaultConflictReport struct {
 	state                         protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_OwnVersion         *VaultVersion          `protobuf:"bytes,1,opt,name=own_version,json=ownVersion"`
