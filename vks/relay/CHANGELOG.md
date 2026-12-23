@@ -134,6 +134,29 @@ previous contract cannot complete a handshake with a peer built from this one.
   is sent when the conflict is recorded and once in every later session, and names any
   other version at that depth; a receiver refuses the all-zero identifier itself. No
   schema change.
+- The README now defines behaviour it left open for share backups: a signer sends its
+  newest `recovery_key_announcement` for a vault once in every session and at once after
+  it issues a key, unless it has recorded its removal from the vault, and the hub never
+  asks for it; a signer answers nothing to a round start, a copy or a round result it
+  refuses, and leaves a refused copy out of its attestation; a signer refuses a round
+  whose key set raises a signer's issue number less than 12 hours after it last accepted
+  a new issue number from that signer; a signer refuses a start once it has attested 8
+  rounds of the account under its current final version that are newer than the newest
+  round it confirmed; the rounds of one account are ordered by `round_id` as bytes, the id is a
+  UUID version 7 identifier, and a signer drops a start for a new round whose id is not
+  version 7, is more than 24 hours ahead of its clock or is not greater than the
+  greatest id it stored for the account; `round_deadline_unix_ms` is the time until
+  which the hub expects an answer, and a signer does not act on it; which seats publish
+  a copy, that every holder attests, that an attestation may list fewer copies than the
+  frame held and that a holder may attest a round after a newer one started; a round is
+  confirmed when every holder attested the same list, holds exactly the copies that list
+  names and may lack a copy of some publishing seat, the hub sends the result for the
+  newest round it confirmed while its version is current and sends none for a round
+  with different lists, and a holder then deletes older
+  copies only of the seats it lists; `own_decisions` carries the signer's announcements
+  the hub stored. The comments of `BackupRoundStart.round_id`,
+  `BackupRoundStart.round_deadline_unix_ms`, `BackupRoundResult` and
+  `OwnDecisions.recovery_keys` say the same. No schema change.
 
 ### Deprecated
 

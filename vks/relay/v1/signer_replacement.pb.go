@@ -1879,11 +1879,18 @@ type BackupRoundStart_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	AccountId []byte
-	RoundId   []byte
+	// A UUID version 7 identifier. The rounds of one account are ordered by round_id
+	// compared as bytes. A receiver drops a start for a round it has not stored if the id is
+	// not version 7, if the time in the id is more than 24 hours ahead of the receiver's
+	// clock, or if the id is not greater than the greatest round id it has stored for the
+	// account. It answers a repeated start of a round it has stored with the copy it stored.
+	RoundId []byte
 	// The hash of the vault version the round is for.
-	VaultHash           []byte
-	RecoveryKeys        []*RecoveryKeyAnnouncement
-	AccountCertificate  *AccountCertificate
+	VaultHash          []byte
+	RecoveryKeys       []*RecoveryKeyAnnouncement
+	AccountCertificate *AccountCertificate
+	// The time until which the Hub expects an answer to this transmission of the start. A
+	// receiver does not act on it.
 	RoundDeadlineUnixMs *int64
 }
 
@@ -2458,10 +2465,12 @@ func (b0 SignedBackupAttestation_builder) Build() *SignedBackupAttestation {
 }
 
 // BackupRoundResult delivers every holder's attestation of one backup round. The Hub sends
-// it once it holds an attestation from every holder of the round's vault version. The
-// message is unsigned and its fields only route it: the receiver treats the round as
-// confirmed only if the core round confirmation check passes over the attestations, and
-// never trusts key_set_hash or vault_hash here without that check.
+// it for the newest round of an account that it confirmed, while the round's vault version
+// is the vault's current final one, and may repeat it; it sends no result for a round
+// whose holders attested different lists. The message is unsigned and its fields only
+// route it: the receiver treats the round as confirmed only if the core round confirmation
+// check passes over the attestations, and never trusts key_set_hash or vault_hash here
+// without that check.
 type BackupRoundResult struct {
 	state                   protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_VaultId      []byte                      `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
@@ -2787,8 +2796,9 @@ func (x *OwnDecisions) ClearVaultId() {
 type OwnDecisions_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	VaultId      []byte
-	Decisions    []*VaultAcceptance
+	VaultId   []byte
+	Decisions []*VaultAcceptance
+	// The receiver's own recovery key announcements for the vault, as the Hub stored them.
 	RecoveryKeys []*RecoveryKeyAnnouncement
 }
 

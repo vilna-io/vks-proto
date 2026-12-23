@@ -248,6 +248,11 @@ export message BackupRoundStart {
     required: true
     bytes: {len: 16}
   }];
+  // A UUID version 7 identifier. The rounds of one account are ordered by round_id
+  // compared as bytes. A receiver drops a start for a round it has not stored if the id is
+  // not version 7, if the time in the id is more than 24 hours ahead of the receiver's
+  // clock, or if the id is not greater than the greatest round id it has stored for the
+  // account. It answers a repeated start of a round it has stored with the copy it stored.
   bytes round_id = 2 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -267,6 +272,8 @@ export message BackupRoundStart {
     }
   }];
   AccountCertificate account_certificate = 5;
+  // The time until which the Hub expects an answer to this transmission of the start. A
+  // receiver does not act on it.
   int64 round_deadline_unix_ms = 6 [(buf.validate.field) = {
     required: true
     int64: {gt: 0}
@@ -357,10 +364,12 @@ message SignedBackupAttestation {
 }
 
 // BackupRoundResult delivers every holder's attestation of one backup round. The Hub sends
-// it once it holds an attestation from every holder of the round's vault version. The
-// message is unsigned and its fields only route it: the receiver treats the round as
-// confirmed only if the core round confirmation check passes over the attestations, and
-// never trusts key_set_hash or vault_hash here without that check.
+// it for the newest round of an account that it confirmed, while the round's vault version
+// is the vault's current final one, and may repeat it; it sends no result for a round
+// whose holders attested different lists. The message is unsigned and its fields only
+// route it: the receiver treats the round as confirmed only if the core round confirmation
+// check passes over the attestations, and never trusts key_set_hash or vault_hash here
+// without that check.
 export message BackupRoundResult {
   bytes vault_id = 1 [(buf.validate.field) = {
     required: true
@@ -411,6 +420,7 @@ export message OwnDecisions {
   repeated VaultAcceptance decisions = 2 [(buf.validate.field) = {
     repeated: {max_items: 1024}
   }];
+  // The receiver's own recovery key announcements for the vault, as the Hub stored them.
   repeated RecoveryKeyAnnouncement recovery_keys = 3 [(buf.validate.field) = {
     repeated: {max_items: 1024}
   }];
