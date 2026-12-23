@@ -119,8 +119,8 @@ message VaultRevisionProposed {}
 
 // VaultConflictReport is a signer's unsigned report of two versions of one vault at the
 // same depth. The proof is the signed decisions inside: own_version is the reporter's
-// final version at that depth, and conflicting_version is a version withdrawn for the
-// reporter, with all its acceptances.
+// final version at that depth, and conflicting_version is another version at that
+// depth, with all its acceptances.
 export message VaultConflictReport {
   VaultVersion own_version = 1 [(buf.validate.field).required = true];
   VaultVersion conflicting_version = 2 [(buf.validate.field).required = true];

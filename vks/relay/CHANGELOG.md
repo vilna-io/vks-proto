@@ -127,6 +127,14 @@ previous contract cannot complete a handshake with a peer built from this one.
   without raising the consumer Go minimum.
 - Document the protocol and contributor commands in English and add repository-local CI.
 
+- The README now defines behaviour it left open for the signer replacement frames: a
+  signer answers an announced vault version with the latest decision it holds; the hub
+  gives no answer to a lineage request from a signer with no part in the vault;
+  `own_decisions` follows each lineage sent in answer to a request; a conflict report
+  is sent when the conflict is recorded and once in every later session, and names any
+  other version at that depth; a receiver refuses the all-zero identifier itself. No
+  schema change.
+
 ### Deprecated
 
 - `SignerFrame.dkg_attestation` (6) and `DKGAttestation`: signers send `key_attestation`
