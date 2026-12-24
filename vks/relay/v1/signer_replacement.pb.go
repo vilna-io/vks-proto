@@ -3384,9 +3384,9 @@ func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
 // unsigned fields: the restored share, or a refusal, with parts_inconsistent when the parts
 // fail these checks, include a refusal or do not decrypt the backup, backup_invalid when
 // the backup or its recovery key set does not verify or the backup is not the one the
-// restore names, and certificate_invalid
-// when the certificate does not verify or the restored share is not the one it records for
-// the seat. It signs no attestation for a bundle it cannot match to such a restore.
+// restore names, and certificate_invalid when the certificate does not verify or the
+// restored share is not the one it records for the seat. It signs no attestation for a
+// bundle it cannot match to such a restore, and answers nothing to it.
 type ShareRestoreBundle struct {
 	state                            protoimpl.MessageState      `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
