@@ -171,57 +171,45 @@ export message RecoveryKeyAnnouncement {
   }];
 }
 
-// BackupInventoryRequest asks a signer for the share backup copies it holds for one vault.
-// The signer answers with BackupInventory pages.
+// BackupInventoryRequest asks a signer which share backup copies of one account it holds.
+// The signer answers with one BackupInventory.
 export message BackupInventoryRequest {
   bytes vault_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
+  bytes account_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
+  }];
 }
 
-// BackupInventory is one page of the share backup copies a signer holds for one vault. It
-// is unsigned and states only what the signer reports to hold; it is never evidence that a
-// copy exists or is valid. Pages are numbered from 0 to page_count - 1. A signer that holds
-// no copies sends one empty page: page 0 of 1. A receiver discards the whole listing if a
-// page's page_count differs from the first page's, and stops waiting for missing pages at
-// its own deadline.
+// BackupInventory lists the share backup copies a signer holds for one account of one
+// vault, read at one moment. It is unsigned and states only what the signer reports to
+// hold; it is never evidence that a copy exists or is valid. A signer that holds no copy
+// of the account sends an empty list. A signer that holds more copies of the account than
+// one list carries sends nothing, so a list is never cut short.
 export message BackupInventory {
-  option (buf.validate.message).cel = {
-    id: "page_in_range"
-    message: "page must be less than page_count"
-    expression: "this.page < this.page_count"
-  };
-
   bytes vault_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
-  // Zero-based.
-  uint32 page = 2;
-  uint32 page_count = 3 [(buf.validate.field) = {
-    uint32: {
-      gt: 0
-      // At most 262144 entries per listing.
-      lte: 256
-    }
+  bytes account_id = 2 [(buf.validate.field) = {
+    required: true
+    bytes: {len: 16}
   }];
-  repeated HeldBackup backups = 4 [(buf.validate.field) = {
+  repeated HeldBackup backups = 3 [(buf.validate.field) = {
     repeated: {max_items: 1024}
   }];
 }
 
-// HeldBackup names one share backup copy by account, seat and the copy's hash.
+// HeldBackup names one share backup copy of the listed account by seat and the copy's hash.
 message HeldBackup {
-  bytes account_id = 1 [(buf.validate.field) = {
-    required: true
-    bytes: {len: 16}
-  }];
-  string seat = 2 [(buf.validate.field) = {
+  string seat = 1 [(buf.validate.field) = {
     required: true
     string: {pattern: "^urn:vks:(seat|signer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
   }];
-  bytes backup_hash = 3 [(buf.validate.field) = {
+  bytes backup_hash = 2 [(buf.validate.field) = {
     required: true
     bytes: {
       len: 71
