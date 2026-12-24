@@ -3397,24 +3397,34 @@ func (b0 ShareRestorePart_builder) Build() *ShareRestorePart {
 // part is a refusal, the receiver uses none of the bundle's parts. The receiver uses only
 // the bundle's backup: no part inside a bundle carries one.
 //
+// recovery_keys are the announcements of the recovery keys the backup was encrypted to:
+// one for every seat of the vault version the backup names. The receiver verifies each
+// announcement itself, under the identity key its own verified lineage records for the
+// signer in that version, builds the recovery key set of that version from them and
+// requires the set's hash to equal the key set hash the backup names, before it verifies
+// the backup's ciphertext. The signed backup fixes the set, so an announcement older than
+// the newest one the receiver has seen from a signer is not a reason to refuse it here.
+//
 // For a bundle of a restore the receiver itself expects, one whose account_id, attempt_id
 // and account manifest match a transfer it received in an AccountManifest and whose seat
 // its own final version gives to it, it answers with a ShareRestoreAttestation that names
 // that restore as the receiver recorded it, never with values taken from the bundle's
 // unsigned fields: the restored share, or a refusal, with parts_inconsistent when the parts
 // fail these checks, include a refusal or do not decrypt the backup, backup_invalid when
-// the backup does not verify or is not the one the restore names, and certificate_invalid
+// the backup or its recovery key set does not verify or the backup is not the one the
+// restore names, and certificate_invalid
 // when the certificate does not verify or the restored share is not the one it records for
 // the seat. It signs no attestation for a bundle it cannot match to such a restore.
 type ShareRestoreBundle struct {
-	state                            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_AccountId             []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
-	xxx_hidden_AttemptId             []byte                 `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId"`
-	xxx_hidden_ManifestCanonical     []byte                 `protobuf:"bytes,3,opt,name=manifest_canonical,json=manifestCanonical"`
-	xxx_hidden_AccountCertificate    *AccountCertificate    `protobuf:"bytes,4,opt,name=account_certificate,json=accountCertificate"`
-	xxx_hidden_Backup                *ShareBackup           `protobuf:"bytes,5,opt,name=backup"`
-	xxx_hidden_Parts                 *[]*ShareRestorePart   `protobuf:"bytes,6,rep,name=parts"`
-	xxx_hidden_AttemptDeadlineUnixMs int64                  `protobuf:"varint,7,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
+	state                            protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_AccountId             []byte                      `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_AttemptId             []byte                      `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId"`
+	xxx_hidden_ManifestCanonical     []byte                      `protobuf:"bytes,3,opt,name=manifest_canonical,json=manifestCanonical"`
+	xxx_hidden_AccountCertificate    *AccountCertificate         `protobuf:"bytes,4,opt,name=account_certificate,json=accountCertificate"`
+	xxx_hidden_Backup                *ShareBackup                `protobuf:"bytes,5,opt,name=backup"`
+	xxx_hidden_Parts                 *[]*ShareRestorePart        `protobuf:"bytes,6,rep,name=parts"`
+	xxx_hidden_AttemptDeadlineUnixMs int64                       `protobuf:"varint,7,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
+	xxx_hidden_RecoveryKeys          *[]*RecoveryKeyAnnouncement `protobuf:"bytes,8,rep,name=recovery_keys,json=recoveryKeys"`
 	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
 	XXX_presence                     [1]uint32
 	unknownFields                    protoimpl.UnknownFields
@@ -3497,12 +3507,21 @@ func (x *ShareRestoreBundle) GetAttemptDeadlineUnixMs() int64 {
 	return 0
 }
 
+func (x *ShareRestoreBundle) GetRecoveryKeys() []*RecoveryKeyAnnouncement {
+	if x != nil {
+		if x.xxx_hidden_RecoveryKeys != nil {
+			return *x.xxx_hidden_RecoveryKeys
+		}
+	}
+	return nil
+}
+
 func (x *ShareRestoreBundle) SetAccountId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_AccountId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
 }
 
 func (x *ShareRestoreBundle) SetAttemptId(v []byte) {
@@ -3510,7 +3529,7 @@ func (x *ShareRestoreBundle) SetAttemptId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_AttemptId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
 }
 
 func (x *ShareRestoreBundle) SetManifestCanonical(v []byte) {
@@ -3518,7 +3537,7 @@ func (x *ShareRestoreBundle) SetManifestCanonical(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_ManifestCanonical = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
 }
 
 func (x *ShareRestoreBundle) SetAccountCertificate(v *AccountCertificate) {
@@ -3535,7 +3554,11 @@ func (x *ShareRestoreBundle) SetParts(v []*ShareRestorePart) {
 
 func (x *ShareRestoreBundle) SetAttemptDeadlineUnixMs(v int64) {
 	x.xxx_hidden_AttemptDeadlineUnixMs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+}
+
+func (x *ShareRestoreBundle) SetRecoveryKeys(v []*RecoveryKeyAnnouncement) {
+	x.xxx_hidden_RecoveryKeys = &v
 }
 
 func (x *ShareRestoreBundle) HasAccountId() bool {
@@ -3619,6 +3642,9 @@ type ShareRestoreBundle_builder struct {
 	// At most one part from each other seat: a vault has at most five seats.
 	Parts                 []*ShareRestorePart
 	AttemptDeadlineUnixMs *int64
+	// One announcement per seat of the vault version the backup names: a vault has two to
+	// five seats.
+	RecoveryKeys []*RecoveryKeyAnnouncement
 }
 
 func (b0 ShareRestoreBundle_builder) Build() *ShareRestoreBundle {
@@ -3626,24 +3652,25 @@ func (b0 ShareRestoreBundle_builder) Build() *ShareRestoreBundle {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.AccountId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
 		x.xxx_hidden_AccountId = b.AccountId
 	}
 	if b.AttemptId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
 		x.xxx_hidden_AttemptId = b.AttemptId
 	}
 	if b.ManifestCanonical != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
 		x.xxx_hidden_ManifestCanonical = b.ManifestCanonical
 	}
 	x.xxx_hidden_AccountCertificate = b.AccountCertificate
 	x.xxx_hidden_Backup = b.Backup
 	x.xxx_hidden_Parts = &b.Parts
 	if b.AttemptDeadlineUnixMs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
 		x.xxx_hidden_AttemptDeadlineUnixMs = *b.AttemptDeadlineUnixMs
 	}
+	x.xxx_hidden_RecoveryKeys = &b.RecoveryKeys
 	return m0
 }
 
@@ -3919,7 +3946,7 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x121\n" +
-	"\x06backup\x18\x03 \x01(\v2\x19.vks.relay.v1.ShareBackupR\x06backupX\x02\"\xb5\x04\n" +
+	"\x06backup\x18\x03 \x01(\v2\x19.vks.relay.v1.ShareBackupR\x06backupX\x02\"\x8d\x05\n" +
 	"\x12ShareRestoreBundle\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
@@ -3934,7 +3961,9 @@ const file_vks_relay_v1_signer_replacement_proto_rawDesc = "" +
 	"\x05parts\x18\x06 \x03(\v2\x1e.vks.relay.v1.ShareRestorePartB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x04R\x05parts\x12C\n" +
 	"\x18attempt_deadline_unix_ms\x18\a \x01(\x03B\n" +
-	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMs:o\xbaHl\x1aj\n" +
+	"\xbaH\a\xc8\x01\x01\"\x02 \x00R\x15attemptDeadlineUnixMs\x12V\n" +
+	"\rrecovery_keys\x18\b \x03(\v2%.vks.relay.v1.RecoveryKeyAnnouncementB\n" +
+	"\xbaH\a\x92\x01\x04\b\x02\x10\x05R\frecoveryKeys:o\xbaHl\x1aj\n" +
 	"\x15parts_carry_no_backup\x12.a part inside a bundle must not carry a backup\x1a!this.parts.all(p, !has(p.backup))X\x02\"\x80\x01\n" +
 	"\x17ShareRestoreAttestation\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
@@ -4000,11 +4029,12 @@ var file_vks_relay_v1_signer_replacement_proto_depIdxs = []int32{
 	27, // 21: vks.relay.v1.ShareRestoreBundle.account_certificate:type_name -> vks.relay.v1.AccountCertificate
 	16, // 22: vks.relay.v1.ShareRestoreBundle.backup:type_name -> vks.relay.v1.ShareBackup
 	24, // 23: vks.relay.v1.ShareRestoreBundle.parts:type_name -> vks.relay.v1.ShareRestorePart
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	11, // 24: vks.relay.v1.ShareRestoreBundle.recovery_keys:type_name -> vks.relay.v1.RecoveryKeyAnnouncement
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_signer_replacement_proto_init() }

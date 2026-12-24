@@ -76,7 +76,9 @@ previous contract cannot complete a handshake with a peer built from this one.
   - Share restore and key attestation: `KeyAttestation`, `ShareRestoreRequest`,
     `ShareRestorePart`, `ShareRestoreBundle` and `ShareRestoreAttestation`. A bundle
     carries 1 to 4 parts, and a part inside a bundle carries no backup (rule
-    `parts_carry_no_backup`).
+    `parts_carry_no_backup`). A bundle also carries the 2 to 5 recovery key
+    announcements its backup was encrypted to (`recovery_keys`, 8), so the new holder
+    can verify the backup's ciphertext.
   - Every deadline field of these messages is required and greater than 0.
 - `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15),
   `vault_lineage_request` (16), `recovery_key_announcement` (17), `backup_inventory`

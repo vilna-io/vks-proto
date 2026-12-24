@@ -521,13 +521,22 @@ export message ShareRestorePart {
 // part is a refusal, the receiver uses none of the bundle's parts. The receiver uses only
 // the bundle's backup: no part inside a bundle carries one.
 //
+// recovery_keys are the announcements of the recovery keys the backup was encrypted to:
+// one for every seat of the vault version the backup names. The receiver verifies each
+// announcement itself, under the identity key its own verified lineage records for the
+// signer in that version, builds the recovery key set of that version from them and
+// requires the set's hash to equal the key set hash the backup names, before it verifies
+// the backup's ciphertext. The signed backup fixes the set, so an announcement older than
+// the newest one the receiver has seen from a signer is not a reason to refuse it here.
+//
 // For a bundle of a restore the receiver itself expects, one whose account_id, attempt_id
 // and account manifest match a transfer it received in an AccountManifest and whose seat
 // its own final version gives to it, it answers with a ShareRestoreAttestation that names
 // that restore as the receiver recorded it, never with values taken from the bundle's
 // unsigned fields: the restored share, or a refusal, with parts_inconsistent when the parts
 // fail these checks, include a refusal or do not decrypt the backup, backup_invalid when
-// the backup does not verify or is not the one the restore names, and certificate_invalid
+// the backup or its recovery key set does not verify or the backup is not the one the
+// restore names, and certificate_invalid
 // when the certificate does not verify or the restored share is not the one it records for
 // the seat. It signs no attestation for a bundle it cannot match to such a restore.
 export message ShareRestoreBundle {
@@ -561,6 +570,14 @@ export message ShareRestoreBundle {
   int64 attempt_deadline_unix_ms = 7 [(buf.validate.field) = {
     required: true
     int64: {gt: 0}
+  }];
+  // One announcement per seat of the vault version the backup names: a vault has two to
+  // five seats.
+  repeated RecoveryKeyAnnouncement recovery_keys = 8 [(buf.validate.field) = {
+    repeated: {
+      min_items: 2
+      max_items: 5
+    }
   }];
 }
 
