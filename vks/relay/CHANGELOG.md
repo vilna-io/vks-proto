@@ -71,12 +71,19 @@ previous contract cannot complete a handshake with a peer built from this one.
   - Share backups: `RecoveryKeyAnnouncement`, `BackupInventoryRequest`, `BackupInventory`
     and `HeldBackup`, `BackupRoundStart`, `ShareBackup` (canonical at most 270,336
     bytes), `ShareBackups`, `BackupAttestation`, `SignedBackupAttestation` and
-    `BackupRoundResult`. An inventory page holds at most 1,024 entries, and a listing has
-    at most 256 pages (rule `page_in_range`: the page is below `page_count`).
+    `BackupRoundResult`. An inventory request names one account, and the inventory
+    lists that account's copies in one message of at most 1,024 entries.
   - Share restore and key attestation: `KeyAttestation`, `ShareRestoreRequest`,
     `ShareRestorePart`, `ShareRestoreBundle` and `ShareRestoreAttestation`. A bundle
     carries 1 to 4 parts, and a part inside a bundle carries no backup (rule
-    `parts_carry_no_backup`).
+    `parts_carry_no_backup`). A bundle also carries the 2 to 5 recovery key
+    announcements its backup was encrypted to (`recovery_keys`, 8), so the new holder
+    can verify the backup's ciphertext.
+  - Rules stated for transfers: a transfer attempt's `CeremonyAbort` carries the hash
+    of that attempt's own account manifest; a transfer manifest keeps the account id,
+    address format and protocol block of the account's certificate; a signer answers
+    nothing to a certificate, a transfer manifest or a restore request it cannot judge
+    yet, and the hub sends it again.
   - Every deadline field of these messages is required and greater than 0.
 - `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15),
   `vault_lineage_request` (16), `recovery_key_announcement` (17), `backup_inventory`

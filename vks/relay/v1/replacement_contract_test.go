@@ -217,17 +217,16 @@ func TestBackupMessagesCarryExactArtifacts(t *testing.T) {
 	})
 	assertFields(t, "BackupInventoryRequest", map[protoreflect.FieldNumber]fieldContract{
 		1: {"vault_id", protoreflect.BytesKind, false},
+		2: {"account_id", protoreflect.BytesKind, false},
 	})
 	assertFields(t, "BackupInventory", map[protoreflect.FieldNumber]fieldContract{
 		1: {"vault_id", protoreflect.BytesKind, false},
-		2: {"page", protoreflect.Uint32Kind, false},
-		3: {"page_count", protoreflect.Uint32Kind, false},
-		4: {"backups", protoreflect.MessageKind, true},
+		2: {"account_id", protoreflect.BytesKind, false},
+		3: {"backups", protoreflect.MessageKind, true},
 	})
 	assertFields(t, "HeldBackup", map[protoreflect.FieldNumber]fieldContract{
-		1: {"account_id", protoreflect.BytesKind, false},
-		2: {"seat", protoreflect.StringKind, false},
-		3: {"backup_hash", protoreflect.BytesKind, false},
+		1: {"seat", protoreflect.StringKind, false},
+		2: {"backup_hash", protoreflect.BytesKind, false},
 	})
 	assertFields(t, "BackupRoundStart", map[protoreflect.FieldNumber]fieldContract{
 		1: {"account_id", protoreflect.BytesKind, false},
@@ -300,21 +299,16 @@ func TestBackupCollectionBounds(t *testing.T) {
 	assertMessageListBounds(t, v, "BackupRoundResult", "attestations", 2, 5)
 }
 
-func TestBackupInventoryPageMustBeInRange(t *testing.T) {
+func TestBackupInventoryNamesItsVaultAndAccount(t *testing.T) {
 	t.Parallel()
 
 	v := structuralValidator(t)
-	page := func(page, count string) string {
-		return `vault_id: ` + validID + ` ` + page + ` ` + count
+	for _, message := range []string{"BackupInventoryRequest", "BackupInventory"} {
+		validateText(t, v, message, `vault_id: `+validID+` account_id: `+validID, true)
+		validateText(t, v, message, `vault_id: `+validID, false)
+		validateText(t, v, message, `account_id: `+validID, false)
+		validateText(t, v, message, `vault_id: `+validID+` account_id: "short"`, false)
 	}
-	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 1"), true)
-	validateText(t, v, "BackupInventory", page("page: 255", "page_count: 256"), true)
-	validateText(t, v, "BackupInventory", page("page: 1", "page_count: 1"), false)
-	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 0"), false)
-	validateText(t, v, "BackupInventory", page("page: 0", "page_count: 257"), false)
-	// An absent page is page 0; an absent page count is out of range.
-	validateText(t, v, "BackupInventory", page("", "page_count: 1"), true)
-	validateText(t, v, "BackupInventory", page("page: 0", ""), false)
 }
 
 func TestHeldBackupSeatIsASeatName(t *testing.T) {
@@ -322,7 +316,7 @@ func TestHeldBackupSeatIsASeatName(t *testing.T) {
 
 	v := structuralValidator(t)
 	held := func(seat string) string {
-		return `account_id: ` + validID + ` backup_hash: ` + validHash + seat
+		return `backup_hash: ` + validHash + seat
 	}
 	validateText(t, v, "HeldBackup", held(` seat: `+validSeat), true)
 	validateText(t, v, "HeldBackup", held(` seat: "urn:vks:signer:12345678-1234-1234-1234-123456789abc"`), true)
@@ -336,9 +330,9 @@ func TestHeldBackupSeatIsASeatName(t *testing.T) {
 	} {
 		validateText(t, v, "HeldBackup", held(` seat: `+seat), false)
 	}
-	// A held copy inside an inventory page is validated like any other.
+	// A held copy inside an inventory is validated like any other.
 	validateText(t, v, "BackupInventory",
-		`vault_id: `+validID+` page_count: 1 backups: {account_id: `+validID+` backup_hash: `+validHash+` seat: "party1"}`, false)
+		`vault_id: `+validID+` account_id: `+validID+` backups: {backup_hash: `+validHash+` seat: "party1"}`, false)
 }
 
 func TestShareBackupCanonicalBound(t *testing.T) {
@@ -414,6 +408,7 @@ func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
 		5: {"backup", protoreflect.MessageKind, false},
 		6: {"parts", protoreflect.MessageKind, true},
 		7: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
+		8: {"recovery_keys", protoreflect.MessageKind, true},
 	})
 	assertFields(t, "ShareRestoreAttestation", map[protoreflect.FieldNumber]fieldContract{
 		1: {"canonical", protoreflect.BytesKind, false},
@@ -428,6 +423,7 @@ func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
 		{"ShareRestoreBundle", "account_certificate", "AccountCertificate"},
 		{"ShareRestoreBundle", "backup", "ShareBackup"},
 		{"ShareRestoreBundle", "parts", "ShareRestorePart"},
+		{"ShareRestoreBundle", "recovery_keys", "RecoveryKeyAnnouncement"},
 	} {
 		field := messageDescriptor(t, protoreflect.Name(ref.message)).Fields().ByName(protoreflect.Name(ref.field))
 		if got := field.Message().FullName(); got != packageName+"."+protoreflect.FullName(ref.target) {
@@ -439,7 +435,9 @@ func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
 func TestRestoreCollectionBounds(t *testing.T) {
 	t.Parallel()
 
-	assertMessageListBounds(t, structuralValidator(t), "ShareRestoreBundle", "parts", 1, 4)
+	v := structuralValidator(t)
+	assertMessageListBounds(t, v, "ShareRestoreBundle", "parts", 1, 4)
+	assertMessageListBounds(t, v, "ShareRestoreBundle", "recovery_keys", 2, 5)
 }
 
 // Valid restore frame parts; each test below changes one value at a time.
@@ -449,7 +447,7 @@ const (
 	restoreRequest   = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
 		` backup_hash: ` + validHash
 	restoreBundle = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
-		` parts: ` + validBackup
+		` parts: ` + validBackup + ` recovery_keys: ` + validBackup + ` recovery_keys: ` + validBackup
 )
 
 func TestShareRestoreRequestRefusesABadSeat(t *testing.T) {
@@ -539,6 +537,8 @@ func TestShareRestoreBundleNeedsCertificateAndBackup(t *testing.T) {
 	validateText(t, v, "ShareRestoreBundle", bundle+certificate+` backup: {}`, false)
 	// A part inside the bundle is validated like any other.
 	validateText(t, v, "ShareRestoreBundle", bundle+certificate+backup+` parts: {canonical: "opaque"}`, false)
+	// So is a recovery key announcement.
+	validateText(t, v, "ShareRestoreBundle", bundle+certificate+backup+` recovery_keys: {canonical: "opaque"}`, false)
 }
 
 // The bundle's backup is its only one: a part inside a bundle carries none, while a part
@@ -549,7 +549,8 @@ func TestShareRestoreBundlePartsCarryNoBackup(t *testing.T) {
 	v := structuralValidator(t)
 	const part = `canonical: "opaque" identity_signature: ` + validSig
 	bundle := `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"` +
-		` account_certificate: ` + validCertificate + ` backup: ` + validBackup + ` attempt_deadline_unix_ms: 1`
+		` account_certificate: ` + validCertificate + ` backup: ` + validBackup + ` attempt_deadline_unix_ms: 1` +
+		` recovery_keys: ` + validBackup + ` recovery_keys: ` + validBackup
 	validateText(t, v, "ShareRestoreBundle", bundle+` parts: {`+part+`} parts: {`+part+`}`, true)
 	validateText(t, v, "ShareRestoreBundle", bundle+` parts: {`+part+`} parts: {`+part+` backup: `+validBackup+`}`, false)
 	validateText(t, v, "ShareRestorePart", part+` backup: `+validBackup, true)
