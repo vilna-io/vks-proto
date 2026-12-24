@@ -1413,8 +1413,9 @@ func (b0 BackupInventoryRequest_builder) Build() *BackupInventoryRequest {
 // BackupInventory lists the share backup copies a signer holds for one account of one
 // vault, read at one moment. It is unsigned and states only what the signer reports to
 // hold; it is never evidence that a copy exists or is valid. A signer that holds no copy
-// of the account sends an empty list. A signer that holds more copies of the account than
-// one list carries sends nothing, so a list is never cut short.
+// of the account in that vault sends an empty list. A signer that holds no seat in the
+// vault, or more copies of the account than one list carries, sends nothing, so a list is
+// never cut short.
 type BackupInventory struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
