@@ -207,6 +207,7 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			5: {"key_epoch", protoreflect.Uint64Kind, false},
 			6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
 			7: {"base_key_epoch", protoreflect.Uint64Kind, false},
+			8: {"spent_epoch_proofs", protoreflect.MessageKind, true},
 		},
 		"DKGAttestation": {
 			1: {"canonical", protoreflect.BytesKind, false},
