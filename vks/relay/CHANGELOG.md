@@ -164,6 +164,9 @@ previous contract cannot complete a handshake with a peer built from this one.
   the hub stored. The comments of `BackupRoundStart.round_id`,
   `BackupRoundStart.round_deadline_unix_ms`, `BackupRoundResult` and
   `OwnDecisions.recovery_keys` say the same. No schema change.
+- Documented `key_attestation` (14) and `activation_request` (8) for a transfer attempt:
+  the key attestations of the new version's holders, and the self-test of each minimal
+  quorum with its result party. No wire change.
 
 ### Deprecated
 
