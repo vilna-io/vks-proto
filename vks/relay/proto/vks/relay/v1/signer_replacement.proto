@@ -443,6 +443,10 @@ export message KeyAttestation {
 // to lie on its own chain of final versions. The receiver seals its part only to the
 // encryption key its own current vault version records for the seat's holder, never to a
 // key this request implies, and answers with a ShareRestorePart: its part or its refusal.
+//
+// spent_epoch_proofs are the same proofs as in the AccountManifest of the request's attempt:
+// the receiver judges the key epoch of manifest_canonical again when it is asked for a
+// part, by the rules AccountManifest states for them.
 export message ShareRestoreRequest {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
@@ -473,6 +477,12 @@ export message ShareRestoreRequest {
   }];
   bool include_backup = 7;
   AccountCertificate account_certificate = 8;
+  // The proofs of spent key epochs the AccountManifest of this attempt carries. No
+  // signature or hash covers them; the receiver verifies and judges them as
+  // AccountManifest.spent_epoch_proofs describes and stores nothing from them.
+  repeated CertificateAcceptance spent_epoch_proofs = 9 [(buf.validate.field) = {
+    repeated: {max_items: 5}
+  }];
 }
 
 // ShareRestorePart carries an exact signed canonical core ShareRestorePart artifact: a seat

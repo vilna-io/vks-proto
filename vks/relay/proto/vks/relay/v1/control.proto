@@ -44,11 +44,27 @@ export message VaultAcceptance {
 // A transfer manifest keeps the account id, the address format and the protocol block of
 // the account's certificate at the base key epoch. A signer that holds that certificate
 // refuses a manifest that changes any of them, before it stores or decrypts anything.
+//
+// A signer admits a transfer manifest only at a key epoch above its floor and at most 16
+// above it. The floor is the greater of the key epoch of the certificate the transfer
+// starts from and the greatest key epoch at which the signer itself signed a certificate
+// acceptance of the account. spent_epoch_proofs let a signer that did not sign at the key
+// epochs the other holders signed at admit the next one: see that field. A signer that
+// refuses a transfer manifest for its key epoch and has itself signed a certificate
+// acceptance of the account also sends that stored acceptance again in
+// SignerFrame.certificate_acceptance. A Hub keeps a verified acceptance it was sent even
+// when it matches no certificate it is collecting acceptances for, and does not treat it as
+// a fault.
 export message AccountManifest {
   option (buf.validate.message).cel = {
     id: "base_key_epoch_below_key_epoch"
     message: "base_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise"
     expression: "this.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch"
+  };
+  option (buf.validate.message).cel = {
+    id: "spent_epoch_proofs_only_for_transfer"
+    message: "spent_epoch_proofs must be empty when key_epoch is 0"
+    expression: "this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0"
   };
 
   bytes account_id = 1 [(buf.validate.field) = {
@@ -67,6 +83,23 @@ export message AccountManifest {
   uint64 key_epoch = 5;
   int64 attempt_deadline_unix_ms = 6;
   uint64 base_key_epoch = 7;
+  // Proofs that key epochs of the account were spent. Each entry is an exact signed
+  // canonical core CertificateAcceptance of this account by a holder of the vault version
+  // the manifest names; the Hub attaches at most one per holder. No signature or hash of
+  // the manifest covers the field. The signer verifies every proof itself, under the
+  // identity key its own record of that vault version gives the proof's signer, and
+  // requires each to name the manifest's account and no two to have one signer. It refuses
+  // a frame with a proof that fails any of this and stores nothing.
+  //
+  // From valid proofs the signer raises its floor for this one judgement, in two ways: to
+  // the greatest proof key epoch that is above the floor and at most 4294967296 above it;
+  // and, without that limit, to the greatest key epoch v such that the signers of the
+  // proofs at or above v are a set the vault version's access rule authorises to sign. It
+  // stores nothing from a proof and judges the proofs again on every frame. A proof that
+  // raises nothing is not an error.
+  repeated CertificateAcceptance spent_epoch_proofs = 8 [(buf.validate.field) = {
+    repeated: {max_items: 5}
+  }];
 }
 
 // DKGAttestation carries an exact signed canonical core DKGAttestation artifact.

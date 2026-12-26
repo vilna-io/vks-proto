@@ -96,6 +96,18 @@ previous contract cannot complete a handshake with a peer built from this one.
 - `AccountManifest.base_key_epoch` (7): the hub's unsigned statement of the certified key
   epoch a transfer starts from. No signature or hash covers it, and the signer treats it
   as evidence of nothing.
+- `AccountManifest.spent_epoch_proofs` (8) and `ShareRestoreRequest.spent_epoch_proofs`
+  (9): at most five signed certificate acceptances of the account by holders of the
+  manifest's vault version, one per holder, which let a signer that did not sign at the
+  key epochs the other holders signed at admit the next transfer. No signature or hash
+  of the manifest covers them; the signer verifies each itself, refuses a frame with an
+  invalid one, and stores nothing from them. Rule `spent_epoch_proofs_only_for_transfer`:
+  the manifest carries none when `key_epoch` is 0. A reader that does not know the
+  fields refuses the key epoch as before. A signer that refuses a transfer manifest for
+  its key epoch and has signed a certificate acceptance of the account sends that
+  acceptance again in `SignerFrame.certificate_acceptance`; a hub keeps a verified
+  acceptance even when it matches no certificate it collects acceptances for, and does
+  not treat it as a fault.
 - README section on the stream message size limit (4 MiB unless a deployment configures
   another), with the largest legal size of each new frame.
 

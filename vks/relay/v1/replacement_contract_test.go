@@ -394,6 +394,7 @@ func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
 		6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
 		7: {"include_backup", protoreflect.BoolKind, false},
 		8: {"account_certificate", protoreflect.MessageKind, false},
+		9: {"spent_epoch_proofs", protoreflect.MessageKind, true},
 	})
 	assertFields(t, "ShareRestorePart", map[protoreflect.FieldNumber]fieldContract{
 		1: {"canonical", protoreflect.BytesKind, false},
@@ -419,6 +420,8 @@ func TestRestoreMessagesCarryExactArtifacts(t *testing.T) {
 		message, field, target string
 	}{
 		{"ShareRestoreRequest", "account_certificate", "AccountCertificate"},
+		{"ShareRestoreRequest", "spent_epoch_proofs", "CertificateAcceptance"},
+		{"AccountManifest", "spent_epoch_proofs", "CertificateAcceptance"},
 		{"ShareRestorePart", "backup", "ShareBackup"},
 		{"ShareRestoreBundle", "account_certificate", "AccountCertificate"},
 		{"ShareRestoreBundle", "backup", "ShareBackup"},
@@ -487,6 +490,31 @@ func TestAccountManifestBaseKeyEpochIsBelowKeyEpoch(t *testing.T) {
 		{` key_epoch: 1`, true},
 	} {
 		validateText(t, v, "AccountManifest", manifest+tc.epochs, tc.valid)
+	}
+}
+
+// Proofs of a spent key epoch belong to a transfer only, are bounded by the seats of a
+// vault version and are validated like any other certificate acceptance.
+func TestSpentEpochProofsAreBoundedAndOnlyForTransfer(t *testing.T) {
+	t.Parallel()
+
+	v := structuralValidator(t)
+	const proof = ` spent_epoch_proofs: {canonical: "opaque" identity_signature: ` + validSig + `}`
+	proofs := func(n int) string { return strings.Repeat(proof, n) }
+	const manifest = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"`
+	transfer := manifest + ` key_epoch: 3 base_key_epoch: 2`
+	validateText(t, v, "AccountManifest", manifest+` key_epoch: 0`+proofs(1), false)
+	request := restoreRequest + ` seat: ` + validSeat + ` attempt_deadline_unix_ms: 1`
+	for _, tc := range []struct{ message, text string }{
+		{"AccountManifest", transfer},
+		{"ShareRestoreRequest", request},
+	} {
+		for _, n := range []int{0, 1, 5} {
+			validateText(t, v, tc.message, tc.text+proofs(n), true)
+		}
+		validateText(t, v, tc.message, tc.text+proofs(6), false)
+		validateText(t, v, tc.message, tc.text+` spent_epoch_proofs: {canonical: "" identity_signature: `+validSig+`}`, false)
+		validateText(t, v, tc.message, tc.text+` spent_epoch_proofs: {canonical: "opaque" identity_signature: "`+strings.Repeat("s", 63)+`"}`, false)
 	}
 }
 
