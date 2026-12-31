@@ -33,7 +33,7 @@ The release unit is `vks/relay`, not the generated `vks/relay/v1` package.
 With the pinned tools installed and the baseline commit available locally, run:
 
 ```sh
-VERSION=v0.1.0 mise run release:qualify
+VERSION=v0.2.0 mise run release:qualify
 ```
 
 This runs the existing generation, test, lint, breaking-change and release-metadata

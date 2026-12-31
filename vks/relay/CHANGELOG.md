@@ -6,143 +6,102 @@ The format follows Keep a Changelog.
 
 ## [Unreleased]
 
-### Breaking
+The first version of the relay contract, protocol 1. Every message and enum is numbered
+from 1 (enums from 0) without gaps. See the [README](README.md) for each frame's sender,
+the receiver's duties and the answer table.
 
-Deployment ordering: the hub and signers upgrade together. A peer built from the
-previous contract cannot complete a handshake with a peer built from this one.
+### Services
 
-- The relay protocol moves to version 2.
-- New required hello fields: `SignerHello.release_version`, `HubHello.hub_release_version`
-  and `HubHello.support`. The signed hello bodies include them.
-- `RelayEnvelope.protocol_version` accepts any value greater than 0 instead of only 1.
+- `SignerRelay.Connect`: one bidirectional stream of `SignerFrame` (node to hub) and
+  `HubFrame` (hub to node).
+- `SignerEnrollmentService.BeginEnrollment` and `CompleteEnrollment`: unary enrollment on
+  the same TLS endpoint.
+- `SignerSupportService.GetSupportPolicy`: the hub's signed support policy as opaque
+  bytes; it takes no credentials and never gates signing.
 
-### Added
+### Node-to-hub frames
 
-- `SignerHello.release_version` (13) and `SignerHello.capabilities` (14): the signer
-  announces its release as `MAJOR.MINOR.PATCH` and the optional behaviours its build
-  implements. A capability is a lowercase dotted name ending in `.vN`, at most 64 bytes;
-  at most 64 are allowed and they must be unique. The list is signed in the order sent,
-  which must be strictly ascending by byte order; the receiver refuses a list that is
-  not. A reader keeps well-formed names it does not know.
-- `HubHello.hub_release_version` (10) and `HubHello.support` (11): the hub announces its
-  release and a `SupportStatus` for the signer's release, with `SupportState`
-  (`SUPPORTED`, `UPDATE_AVAILABLE`; unspecified is never sent), the latest known
-  release (never older than the signer's), the end of support (0 means no deadline), an
-  update-required flag, and a machine-readable reason and detail. The reason is empty
-  unless an update is required, and then it is `patch_required`: a mandatory patch is
-  announced and not yet enforced, and the end of support is the moment it becomes
-  enforced (or the line's end of support if that comes first). The hub may send other
-  values later. A release on a line newer than every line in the hub's policy is
-  accepted as supported, and the latest release is then the signer's own.
-- `UpdateRequired` and `HubFrame.update_required` (18): a signed refusal the hub sends
-  instead of `HubHello` when it does not serve the signer's release. It
-  carries the hello nonce, the minimum release this signer has to run to be served, a
-  reason and an identity signature. The reason is `line_expired` (the minor line is past
-  its end of support), `line_unknown` (the policy does not list the minor line and it is
-  older than the newest listed line) or `patch_required` (the line is supported, but the
-  patch is below a mandatory patch whose enforcement time has passed). The minimum
-  release is always on the signer's own minor line or a newer one, and is never
-  `0.0.0`. Reason values may grow.
-- `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` (13): the answer, after the hello exchange
-  completes, to a frame the receiver does not recognise. Before that, such a frame ends
-  the attempt.
-- `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
-  operation on the same TLS endpoint as `Connect` that returns the hub's support policy
-  as opaque bytes with an identity signature. It takes no credentials.
-- `signer_replacement.proto`, the ninth schema file, with the frames for vault revision
-  and key attestation. A signer announces the capabilities `vault.revise.v1` and
-  `account.restore.v1` when its build handles them; the hub sends each capability's
-  frames only to a signer that announced it. A capability is an advertisement, never an
-  authorization. `key_attestation`, layout-2 first vault versions and layout-2
-  certificates are not gated by a capability; an invitation to a later vault version
-  belongs to `vault.revise.v1`, and a transfer `AccountManifest` to `account.restore.v1`.
-  See "Signer replacement" in the README for each frame's sender and the receiver's
-  duties.
-  - Vault revision: `SignedVaultDecision`, `VaultVersion`, `VaultRevisionNotice` with the
-    outcomes `accepted_by_all` (2), `rejected` (3), `expired_incomplete` (4),
-    `client_stopped` (5) and `proposed` (6), carried by `VaultRevisionAccepted`,
-    `VaultRevisionRejected`, `VaultRevisionExpired`, `VaultRevisionStopped` and
-    `VaultRevisionProposed`; `VaultConflictReport`, `VaultLineageRequest` and
-    `VaultLineage` (1 to 64 versions). The outcome may be empty, and the reader then acts on nothing. `proposed` carries the
-    unsigned proposed manifest only to participants the proposal removes, so that the
-    signer's operator can record the removal; it is never a decision or evidence of
-    finality.
-  - Key attestation: `KeyAttestation`.
-  - Rules stated for transfers: a transfer attempt's `CeremonyAbort` carries the hash
-    of that attempt's own account manifest; a transfer manifest keeps the account id,
-    address format and protocol block of the account's certificate; a signer answers
-    nothing to a certificate or a transfer manifest it cannot judge yet, and the hub
-    sends it again.
-- `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15) and
-  `vault_lineage_request` (16).
-- `HubFrame` cases `vault_revision_notice` (19) and `vault_lineage` (20).
-- `AccountManifest.base_key_epoch` (7): the hub's unsigned statement of the certified key
-  epoch a transfer starts from. No signature or hash covers it, and the signer treats it
-  as evidence of nothing.
-- `AccountManifest.spent_epoch_proofs` (8): at most five signed certificate acceptances
-  of the account by holders of the manifest's vault version, one per holder, which let a signer that did not sign at the
-  key epochs the other holders signed at admit the next transfer. No signature or hash
-  of the manifest covers them; the signer verifies each itself, refuses a frame with an
-  invalid one, and stores nothing from them. Rule `spent_epoch_proofs_only_for_transfer`:
-  the manifest carries none when `key_epoch` is 0. A reader that does not know the
-  field refuses the key epoch as before. A signer that refuses a transfer manifest for
-  its key epoch and has signed a certificate acceptance of the account sends that
-  acceptance again in `SignerFrame.certificate_acceptance`; a hub keeps a verified
-  acceptance even when it matches no certificate it collects acceptances for, and does
-  not treat it as a fault.
-- README section on the stream message size limit (4 MiB unless a deployment configures
-  another), with the largest legal size of each new frame.
+`SignerFrame`: `signer_hello` (1), `heartbeat` (2), `vault_acceptance` (3), `mpc_relay`
+(4), `activation_attestation` (5), `certificate_acceptance` (6), `transaction_approval`
+(7), `protocol_error` (8), `transaction_result` (9), `relay_accepted` (10),
+`signer_bundle_request` (11), `key_attestation` (12), `vault_conflict_report` (13),
+`vault_lineage_request` (14) and `answer` (15).
 
-### Changed
+- `SignerHello` carries the fields of the signed `SignerHelloBody`, the release as
+  `MAJOR.MINOR.PATCH` and capabilities (the network families, `family.<family>.v1`; at
+  most 64, unique, strictly ascending), plus unsigned metadata: a display name of at
+  most 256 bytes and one to eight `SignerBackendDescriptor`s, each a required suite with
+  informational backend and version text.
+- `KeyAttestation` carries a seat holder's signed statement about the account key it
+  holds a share of, with the public part of its share and the signing library's session
+  id.
+- `ActivationAttestation` carries the self-test result; the result party adds the quorum
+  signature, at most 256 bytes.
+- `CertificateAcceptance` carries a holder's signed acceptance of a certificate, exactly
+  206 canonical bytes.
 
-- `protocol_version` in `SignerHello` and `HubHello` must be greater than 0. The schema no
-  longer pins it to 1; each receiver decides which protocol versions it supports.
-- `RelayEnvelope.protocol_version` must be greater than 0. It was pinned to 1, which
-  rejected every protocol 2 envelope; each receiver decides which versions it supports.
-- Reading rules. `SignerFrame.payload` and `HubFrame.payload` no longer require a case,
-  and `SignerBundleResult.outcome` no longer requires one. A frame with an unrecognised
-  case decodes with an empty payload and passes validation. After the hello exchange
-  completes, the receiver answers it with `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE` and
-  keeps the session; before that, the frame ends the attempt.
-- Enum fields no longer require defined values: `HubHello.signer_name_status`,
-  `ProtocolError.code` and `SignerBundleResult.error`. A receiver reads an unrecognised
-  value as unknown. Where a value decides whether to sign, unknown means refusing that
-  operation only; the session continues. `ProtocolError.code` and
-  `SignerBundleResult.error` still reject 0.
-- `VaultInvitation` may carry a manifest of any depth: layout 2 of the core vault
-  manifest, where a later version is a manifest with a larger sequence.
-- `AccountCertificate` may carry layout 2 of the core account certificate;
-  `CertificateAcceptance` then accepts that certificate's hash.
-- `AccountManifest` also announces a transfer of an existing account (key epoch above
-  zero), which never starts key generation. It gains the message rule
-  `base_key_epoch_below_key_epoch`: `base_key_epoch` is 0 when `key_epoch` is 0, and below
-  `key_epoch` otherwise. A message without the new field has `base_key_epoch` 0 and
-  stays valid, so every previously valid `AccountManifest` is still valid. The signer
-  replacement additions tighten no validation rule of an existing message or field.
-- `CeremonyAbort` also closes a transfer attempt. `AccountClosed` does not apply to
-  transfers: it never ends a transfer of an active account.
+### Hub-to-node frames
 
-- Allow an explicit immutable commit compatibility baseline through `BASELINE_REF`;
-  retain strict release-tag fallback and fail on unavailable requested baselines.
-- Update development Go to 1.27.4, gRPC to 1.85.0, and Protovalidate to 1.4.1,
-  without raising the consumer Go minimum.
-- Document the protocol and contributor commands in English and add repository-local CI.
+`HubFrame`: `hub_hello` (1), `heartbeat` (2), `vault_invitation` (3), `account_manifest`
+(4), `mpc_relay` (5), `activation_request` (6), `account_certificate` (7),
+`protocol_error` (8), `relay_stored` (9), `transaction_decision_request` (10),
+`signing_attempt_request` (11), `account_closed` (12), `ceremony_abort` (13),
+`signer_bundle_result` (14), `update_required` (15), `vault_revision_notice` (16) and
+`vault_lineage` (17).
 
-- The README now defines behaviour it left open for the signer replacement frames: a
-  signer answers an announced vault version with the latest decision it holds; the hub
-  gives no answer to a lineage request from a signer with no part in the vault; a
-  conflict report is sent when the conflict is recorded and once in every later session,
-  and names any other version at that depth; a receiver refuses the all-zero identifier
-  itself. No schema change.
-- Documented `key_attestation` (14) and `activation_request` (8) for a transfer attempt:
-  the key attestations of the new version's holders, and the self-test of each minimal
-  quorum with its result party. No wire change.
+- `HubHello` carries the fields of the signed `HubHelloBody`, the hub's release and a
+  `SupportStatus` for the node's release; `UpdateRequired` is the signed refusal of a
+  release the hub does not serve.
+- `AccountManifest` starts a key generation (key epoch 0) or a change of access (key
+  epoch above 0) with the exact canonical core manifest, `base_key_epoch`, at most five
+  `spent_epoch_proofs` and, for a change of access, the set T in `quorum_signer_ids`
+  (one to five ids, strictly ascending). CEL rules `base_key_epoch_below_key_epoch`,
+  `spent_epoch_proofs_only_for_change` and `quorum_signer_ids_only_for_change`.
+- `ActivationRequest` and `SigningAttemptRequest` carry a unique, strictly ascending
+  quorum of one to five ids.
+- `AccountCertificate` carries a draft or a final certificate with up to five
+  acceptances. `AccountClosed` ends an account that never became active;
+  `CeremonyAbort` ends one session.
+- `VaultInvitation`, `VaultRevisionNotice` (outcomes `accepted_by_all`, `rejected`,
+  `expired_incomplete`, `client_stopped`, `proposed`) and `VaultLineage` (1 to 64
+  versions) carry vault versions and their signed decisions.
 
-### Deprecated
+### Both directions
 
-- `SignerFrame.dkg_attestation` (6) and `DKGAttestation`: signers send `key_attestation`
-  (14), and a hub answers a `dkg_attestation` frame as unsupported. The number will be
-  reserved in a later release.
+- `Heartbeat`, `RelayEnvelope` (routing projections of a signed and encrypted core
+  envelope; suite at most 64 bytes), `RelayStored` and `RelayAccepted`.
+- `ProtocolError` reports a failure of the stream only: `ProtocolErrorCode`
+  `CONTROL_OVERLOAD` (1), `ENVELOPE_REPLAY` (2), `INVALID_ENVELOPE` (3),
+  `SESSION_PREEMPTED` (4), `UNSUPPORTED_PROTOCOL` (5), `IDENTITY_MISMATCH` (6) and
+  `UNSUPPORTED_MESSAGE` (7), a message of at most 256 bytes, and optional attempt id,
+  message id and session generation.
+
+### Node answers
+
+- `SignerAnswer` names a subject (`vault_version`, `attempt`, `certificate`, `intent`,
+  `account`) and one outcome: `not_yet` with a `NotYetReason` (`VAULT_VERSION_BEHIND`,
+  `ACCOUNT_STATE_BEHIND`, `WINDOW_LIMIT`, `VERSION_UNDECIDED`), `refused` with a
+  `RefusalReason` (`NOT_PARTICIPANT`, `NO_SHARE`, `ACCOUNT_LIMIT`, `CHECK_FAILED`,
+  `VERSION_LEFT`, `ATTEMPT_FAILED`), or `stored` with a signed `CertificateStored` of
+  exactly 134 canonical bytes, allowed only for a certificate subject
+  (`answer.stored_names_certificate`). Both reason sets are closed.
+- An answer changes only the pace at which the hub delivers that subject to the node and
+  what the hub shows its operator; it never closes an account, spends another node's
+  tries or changes the state of a vault version. Answers count against the session's
+  control-frame budget.
+
+### Rules
+
+- Receivers validate every frame before dispatch and refuse frames that fail validation.
+- After the hello exchange, an unknown frame case is answered with
+  `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE`; a `ProtocolError` is never answered with a
+  `ProtocolError`.
+- Every signer list the hub sends is unique and strictly ascending by byte order, and a
+  node refuses any other list.
+- An envelope of an attempt the node has not admitted is dropped with silence; a node
+  refuses an attempt id it already holds a run of, ended or not.
+- The library inputs of a change of access come from the node's own verified records,
+  never from the frame. Nothing the hub sends ends the node process.
 
 ## [0.7.0] - 2026-10-11
 
