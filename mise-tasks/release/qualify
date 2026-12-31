@@ -6,7 +6,27 @@ printf '%s\n' "$VERSION" | grep -Eq '^v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' 
   echo 'VERSION must be a stable v0 or v1 module version' >&2
   exit 1
 }
-tag=vks/relay/$VERSION
+leaf=vks/relay
+# The last release this contract is not compatible with; keep in step with
+# mise-tasks/breaking, which compares only with releases above it.
+last_incompatible_release=$leaf/v0.1.0
+
+# version_above A B succeeds when MAJOR.MINOR.PATCH version A is above B.
+version_above() {
+  old_ifs=$IFS
+  IFS=.
+  set -- $1 $2
+  IFS=$old_ifs
+  [ "$1" -ne "$4" ] && { [ "$1" -gt "$4" ]; return; }
+  [ "$2" -ne "$5" ] && { [ "$2" -gt "$5" ]; return; }
+  [ "$3" -gt "$6" ]
+}
+
+if ! version_above "${VERSION#v}" "${last_incompatible_release#"$leaf/v"}"; then
+  echo "VERSION must be above $last_incompatible_release" >&2
+  exit 1
+fi
+tag=$leaf/$VERSION
 if git show-ref --verify --quiet "refs/tags/$tag"; then
   echo "release tag already exists: $tag" >&2
   exit 1

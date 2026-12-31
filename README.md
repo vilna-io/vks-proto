@@ -37,7 +37,8 @@ VERSION=v0.2.0 mise run release:qualify
 ```
 
 This runs the existing generation, test, lint, breaking-change and release-metadata
-gates without creating a tag. It rejects an existing candidate tag. Set
+gates without creating a tag. It rejects an existing candidate tag and a
+version not above `vks/relay/v0.1.0`. Set
 `BASELINE_REF` to override the default baseline; fetch that full commit SHA first.
 A missing requested baseline remains fatal.
 

@@ -5,7 +5,8 @@ script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 root=$(CDPATH='' cd -- "$script_dir/../.." && pwd -P)
 leaf=vks/relay
 # The last release this contract is not compatible with. Only later releases are
-# compatibility baselines; keep in step with mise-tasks/breaking.
+# compatibility baselines; keep in step with mise-tasks/breaking and
+# mise-tasks/release/qualify.
 last_incompatible_release=$leaf/v0.1.0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM

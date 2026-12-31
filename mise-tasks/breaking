@@ -6,7 +6,8 @@ root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P)
 module_path=vks/relay/proto
 leaf=vks/relay
 # The last release this contract is not compatible with. Only later releases are
-# compatibility baselines.
+# compatibility baselines; keep in step with mise-tasks/release/check and
+# mise-tasks/release/qualify.
 last_incompatible_release=$leaf/v0.1.0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
@@ -58,6 +59,10 @@ else
     fi
   done <"$tags_file"
   if [ -z "$baseline" ]; then
+    if [ "$(git -C "$root" rev-parse --is-shallow-repository)" = true ]; then
+      echo 'fetch full history and tags to select the compatibility baseline' >&2
+      exit 1
+    fi
     printf '%s: no compatible release to compare against\n' "$leaf"
     exit 0
   fi

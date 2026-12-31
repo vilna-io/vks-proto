@@ -139,3 +139,69 @@ func writeSchema(t *testing.T, path, contents string) {
 		t.Fatal(err)
 	}
 }
+
+// A shallow clone may lack the release tags, so the gate cannot tell "no later release"
+// from "no tags fetched" there and refuses to stand down.
+func TestBreakingRefusesToStandDownInAShallowClone(t *testing.T) {
+	if _, err := exec.LookPath("buf"); err != nil {
+		t.Fatal("buf is required for compatibility probes")
+	}
+	origin := t.TempDir()
+	initializeRepository(t, origin)
+	writeExecutable(t, filepath.Join(origin, "buf.yaml"), "version: v2\nmodules:\n  - path: vks/relay/proto\nlint:\n  use: [MINIMAL]\nbreaking:\n  use: [FILE]\n")
+	schema := filepath.Join(origin, "vks/relay/proto/fixture/v1/fixture.proto")
+	writeExecutable(t, schema, compatibleSchema)
+	commitAll(t, origin, "baseline")
+	writeSchema(t, schema, incompatibleSchema)
+	commitAll(t, origin, "incompatible change")
+
+	workspace := filepath.Join(t.TempDir(), "clone")
+	clone := exec.Command("git", "clone", "-q", "--depth", "1", "file://"+origin, workspace)
+	if output, err := clone.CombinedOutput(); err != nil {
+		t.Fatalf("shallow clone: %v\n%s", err, output)
+	}
+	_, task := copyFileTask(t, filepath.Join("mise-tasks", "breaking"))
+	contents, err := os.ReadFile(task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeExecutable(t, filepath.Join(workspace, "mise-tasks", "breaking"), string(contents))
+
+	output, err := runFileTask(filepath.Join(workspace, "mise-tasks", "breaking"), workspace, nil)
+	if err == nil {
+		t.Fatalf("breaking stood down in a shallow clone:\n%s", output)
+	}
+	if !strings.Contains(output, "fetch full history and tags to select the compatibility baseline") {
+		t.Fatalf("missing diagnostic:\n%s", output)
+	}
+}
+
+func TestReleaseQualifyNeedsAVersionAboveTheLastIncompatibleRelease(t *testing.T) {
+	fakeBin := filepath.Join(t.TempDir(), "bin")
+	writeExecutable(t, filepath.Join(fakeBin, "mise"), "#!/bin/sh\necho checks passed\n")
+	for _, scenario := range []struct {
+		version string
+		valid   bool
+	}{
+		{"v0.0.9", false},
+		{"v0.1.0", false},
+		{"v0.1.1", true},
+		{"v1.0.0", true},
+	} {
+		t.Run(scenario.version, func(t *testing.T) {
+			workspace, task := copyFileTask(t, filepath.Join("mise-tasks", "release", "qualify"))
+			initializeRepository(t, workspace)
+			commitAll(t, workspace, "candidate")
+			output, err := runFileTask(task, workspace, []string{
+				"VERSION=" + scenario.version,
+				"PATH=" + fakeBin + string(os.PathListSeparator) + os.Getenv("PATH"),
+			})
+			if (err == nil) != scenario.valid {
+				t.Fatalf("unexpected result: %v\n%s", err, output)
+			}
+			if !scenario.valid && !strings.Contains(output, "VERSION must be above vks/relay/v0.1.0") {
+				t.Fatalf("missing diagnostic:\n%s", output)
+			}
+		})
+	}
+}
