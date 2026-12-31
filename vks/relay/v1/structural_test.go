@@ -58,7 +58,7 @@ func TestProtocolErrorUnknownCorrelationsRemainOptional(t *testing.T) {
 
 func TestHelloInvalidDisplayNameDoesNotRejectSession(t *testing.T) {
 	v := structuralValidator(t)
-	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 2 backend_descriptors: {suite: "cb-mpc/ecdsa-mp-ac/v1"} release_version: "0.10.0"`
+	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 1 backend_descriptors: {suite: "cb-mpc/ecdsa-mp-ac/v1"} release_version: "0.10.0"`
 	for _, name := range []string{"", ` name: ""`, ` name: "bad\nname"`} {
 		validateText(t, v, "SignerHello", hello+name, true)
 	}

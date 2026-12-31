@@ -375,41 +375,41 @@ func TestHellosCarryReleaseCapabilitiesAndSupportStatus(t *testing.T) {
 	t.Parallel()
 
 	v := structuralValidator(t)
-	const capabilities = ` capabilities: "relay.frame.update.v1" capabilities: "relay.support.v1"`
-	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2", true)
-	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+capabilities, true)
+	const capabilities = ` capabilities: "family.bitcoin.v1" capabilities: "family.evm.v1"`
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 1", true)
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 1"+capabilities, true)
 
 	withoutRelease := strings.Replace(validSignerHello, ` release_version: "0.10.0"`, "", 1)
 	for _, release := range []string{"v0.10.0", "0.10", "00.1.0", "1000000.0.0", "0.10.0-rc.1"} {
-		validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 2 release_version: "`+release+`"`, false)
+		validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 1 release_version: "`+release+`"`, false)
 	}
-	validateText(t, v, "SignerHello", withoutRelease+" protocol_version: 2", false)
-	validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 2 release_version: "999999.0.0"`, true)
+	validateText(t, v, "SignerHello", withoutRelease+" protocol_version: 1", false)
+	validateText(t, v, "SignerHello", withoutRelease+` protocol_version: 1 release_version: "999999.0.0"`, true)
 
 	for _, invalid := range []string{
-		` capabilities: "Relay.support.v1"`,
-		` capabilities: "relay.support.v1" capabilities: "relay.support.v1"`,
-		` capabilities: "relay.v1"`,
-		` capabilities: "relay.support.v0"`,
-		` capabilities: "relay.support"`,
-		` capabilities: "r` + strings.Repeat("a", 59) + `.b.v1"`,
+		` capabilities: "Family.evm.v1"`,
+		` capabilities: "family.evm.v1" capabilities: "family.evm.v1"`,
+		` capabilities: "family.v1"`,
+		` capabilities: "family.evm.v0"`,
+		` capabilities: "family.evm"`,
+		` capabilities: "family.` + strings.Repeat("a", 55) + `.v1"`,
 	} {
-		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+invalid, false)
+		validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 1"+invalid, false)
 	}
-	validateText(t, v, "SignerHello", validSignerHello+` protocol_version: 2 capabilities: "r`+strings.Repeat("a", 58)+`.b.v1"`, true)
+	validateText(t, v, "SignerHello", validSignerHello+` protocol_version: 1 capabilities: "family.`+strings.Repeat("a", 54)+`.v1"`, true)
 
 	var many strings.Builder
 	for index := 0; index < 65; index++ {
-		fmt.Fprintf(&many, ` capabilities: "relay.c%d.v1"`, index)
+		fmt.Fprintf(&many, ` capabilities: "family.f%02d.v1"`, index)
 	}
-	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+many.String(), false)
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 1"+many.String(), false)
 	sixtyFour := many.String()[:strings.LastIndex(many.String(), " capabilities:")]
-	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 2"+sixtyFour, true)
+	validateText(t, v, "SignerHello", validSignerHello+" protocol_version: 1"+sixtyFour, true)
 
-	validateText(t, v, "HubHello", validHubHello+" protocol_version: 2", false)
-	validateText(t, v, "HubHello", validHubHello+" protocol_version: 2"+validSupport, true)
-	validateText(t, v, "HubHello", strings.Replace(validHubHello, ` hub_release_version: "0.10.0"`, "", 1)+" protocol_version: 2"+validSupport, false)
-	validateText(t, v, "HubHello", strings.Replace(validHubHello, `"0.10.0"`, `"v0.10.0"`, 1)+" protocol_version: 2"+validSupport, false)
+	validateText(t, v, "HubHello", validHubHello+" protocol_version: 1", false)
+	validateText(t, v, "HubHello", validHubHello+" protocol_version: 1"+validSupport, true)
+	validateText(t, v, "HubHello", strings.Replace(validHubHello, ` hub_release_version: "0.10.0"`, "", 1)+" protocol_version: 1"+validSupport, false)
+	validateText(t, v, "HubHello", strings.Replace(validHubHello, `"0.10.0"`, `"v0.10.0"`, 1)+" protocol_version: 1"+validSupport, false)
 }
 
 func TestSupportStatusShape(t *testing.T) {
@@ -465,7 +465,7 @@ func TestUnknownFramesAndEnumValuesPassValidation(t *testing.T) {
 	validateText(t, v, "HubFrame", "", true)
 	validateText(t, v, "ProtocolError", "code: 99", true)
 	validateText(t, v, "ProtocolError", "code: 0", false)
-	validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: 2 signer_name_status: 99", true)
+	validateText(t, v, "HubHello", validHubHello+validSupport+" protocol_version: 1 signer_name_status: 99", true)
 	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456"`, true)
 	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456" error: 99`, true)
 	validateText(t, v, "SignerBundleResult", `request_id: "1234567890123456" error: SIGNER_BUNDLE_ERROR_UNSPECIFIED`, false)

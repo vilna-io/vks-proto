@@ -144,9 +144,9 @@
     "rule": "uint64.gt"
   },
   {
-    "name": "SignerHello.protocol_version.v2",
+    "name": "SignerHello.protocol_version.above_one",
     "message": "SignerHello",
-    "file": "SignerHello.protocol_version.v2.textproto",
+    "file": "SignerHello.protocol_version.above_one.textproto",
     "valid": true,
     "field": "protocol_version",
     "rule": ""
@@ -176,9 +176,9 @@
     "rule": "uint64.gt"
   },
   {
-    "name": "HubHello.protocol_version.v2",
+    "name": "HubHello.protocol_version.above_one",
     "message": "HubHello",
-    "file": "HubHello.protocol_version.v2.textproto",
+    "file": "HubHello.protocol_version.above_one.textproto",
     "valid": true,
     "field": "protocol_version",
     "rule": ""
@@ -208,9 +208,9 @@
     "rule": "uint64.gt"
   },
   {
-    "name": "RelayEnvelope.protocol_version.v2",
+    "name": "RelayEnvelope.protocol_version.above_one",
     "message": "RelayEnvelope",
-    "file": "RelayEnvelope.protocol_version.v2.textproto",
+    "file": "RelayEnvelope.protocol_version.above_one.textproto",
     "valid": true,
     "field": "protocol_version",
     "rule": ""
