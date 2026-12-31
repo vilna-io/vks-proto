@@ -18,7 +18,7 @@ mise run check
 
 ## Compatibility
 
-`breaking` compares against the latest `vks/relay/v*` release tag, or the initial commit before the first release. Both paths run the same compatibility check. Fetch the full history and tags when using a shallow clone.
+Releases up to and including `vks/relay/v0.1.0` are not compatible with this contract. `breaking` compares with the newest later release tag; while there is none, it lints and builds only. Fetch the full history and tags when using a shallow clone.
 
 Set `BASELINE_REF` to a full, lowercase commit SHA to compare against another locally available commit. A missing requested commit is an error. `release:check` validates release metadata separately; it does not replace the breaking-change check. No local task publishes or creates tags.
 

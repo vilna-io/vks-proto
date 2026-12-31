@@ -5,9 +5,23 @@ script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P)
 module_path=vks/relay/proto
 leaf=vks/relay
+# The last release this contract is not compatible with. Only later releases are
+# compatibility baselines.
+last_incompatible_release=$leaf/v0.1.0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 tags_file="$tmp/tags"
+
+# version_above A B succeeds when MAJOR.MINOR.PATCH version A is above B.
+version_above() {
+  old_ifs=$IFS
+  IFS=.
+  set -- $1 $2
+  IFS=$old_ifs
+  [ "$1" -ne "$4" ] && { [ "$1" -gt "$4" ]; return; }
+  [ "$2" -ne "$5" ] && { [ "$2" -gt "$5" ]; return; }
+  [ "$3" -gt "$6" ]
+}
 
 (
   cd "$root"
@@ -31,17 +45,23 @@ else
     echo 'failed to list relay compatibility tags' >&2
     exit 1
   fi
-  baseline=$(sed -n '1p' "$tags_file")
-  if [ -z "$baseline" ]; then
-    if [ "$(git -C "$root" rev-parse --is-shallow-repository)" = true ]; then
-      echo 'fetch full history to use the initial compatibility baseline' >&2
+  baseline=
+  while IFS= read -r tag; do
+    version=${tag#"$leaf/v"}
+    if ! printf '%s\n' "$version" |
+      grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+      printf 'invalid relay release tag: %s\n' "$tag" >&2
       exit 1
     fi
-    baseline=$(git -C "$root" rev-list --max-parents=0 HEAD)
-    against=".git#ref=$baseline,subdir=$module_path"
-  else
-    against=".git#tag=$baseline,subdir=$module_path"
+    if [ -z "$baseline" ] && version_above "$version" "${last_incompatible_release#"$leaf/v"}"; then
+      baseline=$tag
+    fi
+  done <"$tags_file"
+  if [ -z "$baseline" ]; then
+    printf '%s: no compatible release to compare against\n' "$leaf"
+    exit 0
   fi
+  against=".git#tag=$baseline,subdir=$module_path"
 fi
 
 (

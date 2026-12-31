@@ -4,15 +4,30 @@ set -eu
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 root=$(CDPATH='' cd -- "$script_dir/../.." && pwd -P)
 leaf=vks/relay
+# The last release this contract is not compatible with. Only later releases are
+# compatibility baselines; keep in step with mise-tasks/breaking.
+last_incompatible_release=$leaf/v0.1.0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 tags_file="$tmp/tags"
+
+# version_above A B succeeds when MAJOR.MINOR.PATCH version A is above B.
+version_above() {
+  old_ifs=$IFS
+  IFS=.
+  set -- $1 $2
+  IFS=$old_ifs
+  [ "$1" -ne "$4" ] && { [ "$1" -gt "$4" ]; return; }
+  [ "$2" -ne "$5" ] && { [ "$2" -gt "$5" ]; return; }
+  [ "$3" -gt "$6" ]
+}
 
 if ! git -C "$root" tag --list "$leaf/v*" --sort=-v:refname >"$tags_file"; then
   echo 'failed to list relay release tags' >&2
   exit 1
 fi
 
+baseline=
 while IFS= read -r tag; do
   version=${tag#"$leaf/v"}
   if ! printf '%s\n' "$version" |
@@ -20,11 +35,13 @@ while IFS= read -r tag; do
     printf 'invalid relay release tag: %s\n' "$tag" >&2
     exit 1
   fi
+  if [ -z "$baseline" ] && version_above "$version" "${last_incompatible_release#"$leaf/v"}"; then
+    baseline=$tag
+  fi
 done <"$tags_file"
 
-tag=$(sed -n '1p' "$tags_file")
-if [ -z "$tag" ]; then
-  printf '%s: first release candidate; breaking uses the initial commit unless overridden\n' "$leaf"
+if [ -z "$baseline" ]; then
+  printf '%s: no compatible release to compare against\n' "$leaf"
 else
-  printf '%s: compatibility baseline %s\n' "$leaf" "$tag"
+  printf '%s: compatibility baseline %s\n' "$leaf" "$baseline"
 fi
