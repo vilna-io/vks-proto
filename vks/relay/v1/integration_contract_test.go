@@ -18,8 +18,8 @@ func TestEnrollmentDescriptorAndStreamLookup(t *testing.T) {
 	if serviceDescriptor(t, "SignerRelay").Methods().ByName("ResolveSigners") != nil {
 		t.Fatal("unauthenticated unary discovery must be removed")
 	}
-	assertOneofCaseTargetsMessage(t, "SignerFrame", 13, "SignerBundleRequest")
-	assertOneofCaseTargetsMessage(t, "HubFrame", 17, "SignerBundleResult")
+	assertOneofCaseTargetsMessage(t, "SignerFrame", 11, "SignerBundleRequest")
+	assertOneofCaseTargetsMessage(t, "HubFrame", 14, "SignerBundleResult")
 	assertFields(t, "SignerBundleRequest", map[protoreflect.FieldNumber]fieldContract{
 		1: {"signer_ids", protoreflect.BytesKind, true},
 		2: {"request_id", protoreflect.BytesKind, false},

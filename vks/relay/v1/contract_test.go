@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
@@ -59,19 +58,17 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		2:  "heartbeat",
 		3:  "vault_acceptance",
 		4:  "mpc_relay",
-		6:  "dkg_attestation",
-		7:  "activation_attestation",
-		8:  "certificate_acceptance",
-		9:  "transaction_approval",
-		10: "protocol_error",
-		11: "transaction_result",
-		12: "relay_accepted",
-		13: "signer_bundle_request",
-		14: "key_attestation",
-		15: "vault_conflict_report",
-		16: "vault_lineage_request",
+		5:  "activation_attestation",
+		6:  "certificate_acceptance",
+		7:  "transaction_approval",
+		8:  "protocol_error",
+		9:  "transaction_result",
+		10: "relay_accepted",
+		11: "signer_bundle_request",
+		12: "key_attestation",
+		13: "vault_conflict_report",
+		14: "vault_lineage_request",
 	})
-	assertReservedNumber(t, "SignerFrame", 5)
 
 	assertOneofCases(t, "HubFrame", map[protoreflect.FieldNumber]string{
 		1:  "hub_hello",
@@ -79,36 +76,44 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		3:  "vault_invitation",
 		4:  "account_manifest",
 		5:  "mpc_relay",
-		8:  "activation_request",
-		9:  "account_certificate",
-		11: "protocol_error",
-		12: "relay_stored",
-		13: "transaction_decision_request",
-		14: "signing_attempt_request",
-		15: "account_closed",
-		16: "ceremony_abort",
-		17: "signer_bundle_result",
-		18: "update_required",
-		19: "vault_revision_notice",
-		20: "vault_lineage",
+		6:  "activation_request",
+		7:  "account_certificate",
+		8:  "protocol_error",
+		9:  "relay_stored",
+		10: "transaction_decision_request",
+		11: "signing_attempt_request",
+		12: "account_closed",
+		13: "ceremony_abort",
+		14: "signer_bundle_result",
+		15: "update_required",
+		16: "vault_revision_notice",
+		17: "vault_lineage",
 	})
-	assertReservedNumber(t, "HubFrame", 6)
-	assertReservedNumber(t, "HubFrame", 7)
-	assertReservedNumber(t, "HubFrame", 10)
 
 	// Pin message types as well as oneof field names.
-	assertOneofCaseTargetsMessage(t, "HubFrame", 15, "AccountClosed")
-
-	assertOneofCaseTargetsMessage(t, "HubFrame", 16, "CeremonyAbort")
-
-	assertOneofCaseTargetsMessage(t, "HubFrame", 18, "UpdateRequired")
-
-	assertOneofCaseTargetsMessage(t, "SignerFrame", 15, "VaultConflictReport")
-	assertOneofCaseTargetsMessage(t, "SignerFrame", 16, "VaultLineageRequest")
-	assertOneofCaseTargetsMessage(t, "HubFrame", 19, "VaultRevisionNotice")
-	assertOneofCaseTargetsMessage(t, "HubFrame", 20, "VaultLineage")
-
-	assertOneofCaseTargetsMessage(t, "SignerFrame", 14, "KeyAttestation")
+	for _, target := range []struct {
+		frame   string
+		number  protoreflect.FieldNumber
+		message string
+	}{
+		{"SignerFrame", 5, "ActivationAttestation"},
+		{"SignerFrame", 6, "CertificateAcceptance"},
+		{"SignerFrame", 8, "ProtocolError"},
+		{"SignerFrame", 9, "TransactionResult"},
+		{"SignerFrame", 12, "KeyAttestation"},
+		{"SignerFrame", 13, "VaultConflictReport"},
+		{"SignerFrame", 14, "VaultLineageRequest"},
+		{"HubFrame", 6, "ActivationRequest"},
+		{"HubFrame", 7, "AccountCertificate"},
+		{"HubFrame", 8, "ProtocolError"},
+		{"HubFrame", 12, "AccountClosed"},
+		{"HubFrame", 13, "CeremonyAbort"},
+		{"HubFrame", 15, "UpdateRequired"},
+		{"HubFrame", 16, "VaultRevisionNotice"},
+		{"HubFrame", 17, "VaultLineage"},
+	} {
+		assertOneofCaseTargetsMessage(t, target.frame, target.number, target.message)
+	}
 
 	for _, frame := range []string{"SignerFrame", "HubFrame"} {
 		fields := messageDescriptor(t, protoreflect.Name(frame)).Fields()
@@ -125,20 +130,17 @@ func TestSignedHellosCarryProtocolVersionAndIdentityBindings(t *testing.T) {
 
 	assertFields(t, "SignerHello", map[protoreflect.FieldNumber]fieldContract{
 		1:  {"signer_id", protoreflect.BytesKind, false},
-		3:  {"hub_nonce", protoreflect.BytesKind, false},
-		4:  {"session_generation", protoreflect.Uint64Kind, false},
-		5:  {"sent_at_unix_ms", protoreflect.Int64Kind, false},
-		6:  {"identity_signature", protoreflect.BytesKind, false},
-		8:  {"protocol_version", protoreflect.Uint64Kind, false},
-		9:  {"hub_id", protoreflect.BytesKind, false},
-		11: {"name", protoreflect.StringKind, false},
-		12: {"backend_descriptors", protoreflect.MessageKind, true},
-		13: {"release_version", protoreflect.StringKind, false},
-		14: {"capabilities", protoreflect.StringKind, true},
+		2:  {"hub_nonce", protoreflect.BytesKind, false},
+		3:  {"session_generation", protoreflect.Uint64Kind, false},
+		4:  {"sent_at_unix_ms", protoreflect.Int64Kind, false},
+		5:  {"identity_signature", protoreflect.BytesKind, false},
+		6:  {"protocol_version", protoreflect.Uint64Kind, false},
+		7:  {"hub_id", protoreflect.BytesKind, false},
+		8:  {"name", protoreflect.StringKind, false},
+		9:  {"backend_descriptors", protoreflect.MessageKind, true},
+		10: {"release_version", protoreflect.StringKind, false},
+		11: {"capabilities", protoreflect.StringKind, true},
 	})
-	assertReservedNumber(t, "SignerHello", 2)
-	assertReservedNumber(t, "SignerHello", 7)
-	assertReservedNumber(t, "SignerHello", 10)
 
 	assertFields(t, "HubHello", map[protoreflect.FieldNumber]fieldContract{
 		1:  {"hub_identity_public_key", protoreflect.BytesKind, false},
@@ -182,10 +184,6 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			7: {"base_key_epoch", protoreflect.Uint64Kind, false},
 			8: {"spent_epoch_proofs", protoreflect.MessageKind, true},
 		},
-		"DKGAttestation": {
-			1: {"canonical", protoreflect.BytesKind, false},
-			2: {"identity_signature", protoreflect.BytesKind, false},
-		},
 		"ActivationRequest": {
 			1: {"challenge_canonical", protoreflect.BytesKind, false},
 			2: {"quorum_signer_ids", protoreflect.BytesKind, true},
@@ -219,13 +217,12 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			4: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
 		},
 		"TransactionResult": {
-			4: {"canonical", protoreflect.BytesKind, false},
+			1: {"canonical", protoreflect.BytesKind, false},
 		},
 		// Account closure has its own message shape as well as a stable oneof case.
 		"AccountClosed": {
 			1: {"account_id", protoreflect.BytesKind, false},
 			2: {"account_manifest_hash", protoreflect.BytesKind, false},
-			3: {"reason", protoreflect.StringKind, false},
 		},
 		// Ceremony termination carries attempt/account identities, without a reason field.
 		"CeremonyAbort": {
@@ -236,16 +233,6 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 	}
 	for name, fields := range contracts {
 		assertFields(t, name, fields)
-	}
-	for number := protoreflect.FieldNumber(1); number <= 3; number++ {
-		assertReservedNumber(t, "TransactionResult", number)
-	}
-
-	for _, retired := range []string{"GroupInvitation", "ManifestAcceptance", "CeremonyStart", "GroupCertificate"} {
-		fullName := packageName + "." + protoreflect.FullName(retired)
-		if _, err := protoregistry.GlobalFiles.FindDescriptorByName(fullName); err == nil {
-			t.Errorf("retired message %s still exists", fullName)
-		}
 	}
 }
 
@@ -279,70 +266,27 @@ func TestRelayEnvelopeCarriesExactSignedRoutingAndPayloadBytes(t *testing.T) {
 	}
 }
 
-func TestProtocolErrorCodesKeepTheirNumbersAndEveryCorrelationAxis(t *testing.T) {
+func TestProtocolErrorNamesStreamFailuresOnly(t *testing.T) {
 	t.Parallel()
 
-	wantCodes := []string{
+	assertEnumValues(t, "ProtocolErrorCode", []string{
 		"PROTOCOL_ERROR_CODE_UNSPECIFIED",
 		"PROTOCOL_ERROR_CODE_CONTROL_OVERLOAD",
-		"PROTOCOL_ERROR_CODE_STALE_ATTEMPT",
-		"PROTOCOL_ERROR_CODE_ATTEMPT_EXPIRED",
 		"PROTOCOL_ERROR_CODE_ENVELOPE_REPLAY",
 		"PROTOCOL_ERROR_CODE_INVALID_ENVELOPE",
-		"PROTOCOL_ERROR_CODE_NATIVE_STATE_LOST",
-		"PROTOCOL_ERROR_CODE_PUBLIC_KEY_MISMATCH",
 		"PROTOCOL_ERROR_CODE_SESSION_PREEMPTED",
 		"PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL",
 		"PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH",
-		"PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID",
-		"PROTOCOL_ERROR_CODE_INTENT_INVALID",
 		"PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE",
-	}
-	enum := enumDescriptor(t, "ProtocolErrorCode")
-	gotCodes := make([]string, 0, enum.Values().Len())
-	for index := 0; index < enum.Values().Len(); index++ {
-		gotCodes = append(gotCodes, string(enum.Values().Get(index).Name()))
-	}
-	if strings.Join(gotCodes, ",") != strings.Join(wantCodes, ",") {
-		t.Fatalf("ProtocolErrorCode values = %v, want %v", gotCodes, wantCodes)
-	}
-
-	// Pin wire numbers independently of enum names.
-	codes := map[string]int32{
-		"PROTOCOL_ERROR_CODE_UNSPECIFIED":           0,
-		"PROTOCOL_ERROR_CODE_CONTROL_OVERLOAD":      1,
-		"PROTOCOL_ERROR_CODE_STALE_ATTEMPT":         2,
-		"PROTOCOL_ERROR_CODE_ATTEMPT_EXPIRED":       3,
-		"PROTOCOL_ERROR_CODE_ENVELOPE_REPLAY":       4,
-		"PROTOCOL_ERROR_CODE_INVALID_ENVELOPE":      5,
-		"PROTOCOL_ERROR_CODE_NATIVE_STATE_LOST":     6,
-		"PROTOCOL_ERROR_CODE_PUBLIC_KEY_MISMATCH":   7,
-		"PROTOCOL_ERROR_CODE_SESSION_PREEMPTED":     8,
-		"PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL":  9,
-		"PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH":     10,
-		"PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID": 11,
-		"PROTOCOL_ERROR_CODE_INTENT_INVALID":        12,
-		"PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE":   13,
-	}
-	for name, wantNum := range codes {
-		if got := int32(enum.Values().ByName(protoreflect.Name(name)).Number()); got != wantNum {
-			t.Fatalf("%s = %d, want %d", name, got, wantNum)
-		}
-	}
+	})
 
 	assertFields(t, "ProtocolError", map[protoreflect.FieldNumber]fieldContract{
-		1:  {"code", protoreflect.EnumKind, false},
-		2:  {"message", protoreflect.StringKind, false},
-		4:  {"control_resource_id", protoreflect.BytesKind, false},
-		5:  {"account_id", protoreflect.BytesKind, false},
-		6:  {"account_manifest_hash", protoreflect.BytesKind, false},
-		7:  {"key_epoch", protoreflect.Uint64Kind, false},
-		8:  {"attempt_id", protoreflect.BytesKind, false},
-		9:  {"message_id", protoreflect.BytesKind, false},
-		10: {"signer_id", protoreflect.BytesKind, false},
-		11: {"session_generation", protoreflect.Uint64Kind, false},
+		1: {"code", protoreflect.EnumKind, false},
+		2: {"message", protoreflect.StringKind, false},
+		3: {"attempt_id", protoreflect.BytesKind, false},
+		4: {"message_id", protoreflect.BytesKind, false},
+		5: {"session_generation", protoreflect.Uint64Kind, false},
 	})
-	assertReservedNumber(t, "ProtocolError", 3)
 }
 
 func TestHeartbeatIsBoundToTheCurrentSignerSession(t *testing.T) {
@@ -397,6 +341,7 @@ func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *test
 		"GroupCertificate",
 		"GroupManifest",
 		"GroupConfiguration",
+		"DKGAttestation",
 	} {
 		fullName := packageName + "." + protoreflect.FullName(forbidden)
 		if _, err := protoregistry.GlobalFiles.FindDescriptorByName(fullName); err == nil {
@@ -419,7 +364,7 @@ func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *test
 // Valid hello, refusal and envelope fixtures; each test below changes one value at a time.
 const (
 	validRelayEnvelope = `header_canonical: "opaque" encapsulation: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" ciphertext: "cccccccccccccccc" sender_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" message_id: "1234567890123456" account_id: "1234567890123456" account_manifest_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" attempt_id: "1234567890123456" sender_signer_id: "1234567890123456" recipient_signer_id: "1234567890123456"`
-	validSignerHello   = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {} release_version: "0.10.0"`
+	validSignerHello   = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" backend_descriptors: {suite: "cb-mpc/ecdsa-mp-ac/v1"} release_version: "0.10.0"`
 	validHubHello      = `hub_identity_public_key: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" hub_id: "1234567890123456" signer_id: "1234567890123456" hub_release_version: "0.10.0"`
 	validSupport       = ` support: {state: SUPPORT_STATE_SUPPORTED latest_release: "0.10.0"}`
 	validRefusal       = `hub_id: "1234567890123456" signer_id: "1234567890123456" hello_nonce: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk" minimum_release: "0.11.0" reason: "line_expired" sent_at_unix_ms: 1 identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"`
@@ -694,45 +639,72 @@ func assertFields(t *testing.T, messageName string, want map[protoreflect.FieldN
 	}
 }
 
-// TestDKGAttestationFrameCaseIsDeprecated checks that the older attestation frame case
-// stays on the wire, with its number and message, but is marked deprecated: signers send
-// key_attestation instead.
-func TestDKGAttestationFrameCaseIsDeprecated(t *testing.T) {
+// TestEveryDescriptorIsNumberedFromOneWithoutGaps checks the first-version numbering of the
+// whole package: message fields are 1…n and enum values 0…n-1, nothing is reserved and
+// nothing is marked deprecated.
+func TestEveryDescriptorIsNumberedFromOneWithoutGaps(t *testing.T) {
 	t.Parallel()
 
-	field := messageDescriptor(t, "SignerFrame").Fields().ByName("dkg_attestation")
-	if field == nil {
-		t.Fatal("SignerFrame.dkg_attestation is missing")
+	var messages []protoreflect.MessageDescriptor
+	var enums []protoreflect.EnumDescriptor
+	protoregistry.GlobalFiles.RangeFiles(func(file protoreflect.FileDescriptor) bool {
+		if file.Package() != packageName {
+			return true
+		}
+		for i := 0; i < file.Enums().Len(); i++ {
+			enums = append(enums, file.Enums().Get(i))
+		}
+		for i := 0; i < file.Messages().Len(); i++ {
+			messages = append(messages, file.Messages().Get(i))
+		}
+		return true
+	})
+	for len(messages) > 0 {
+		message := messages[0]
+		messages = messages[1:]
+		for i := 0; i < message.Messages().Len(); i++ {
+			messages = append(messages, message.Messages().Get(i))
+		}
+		for i := 0; i < message.Enums().Len(); i++ {
+			enums = append(enums, message.Enums().Get(i))
+		}
+		if message.ReservedRanges().Len() != 0 || message.ReservedNames().Len() != 0 {
+			t.Errorf("%s reserves numbers or names", message.FullName())
+		}
+		if message.Options().(*descriptorpb.MessageOptions).GetDeprecated() {
+			t.Errorf("%s is deprecated", message.FullName())
+		}
+		fields := message.Fields()
+		numbers := make([]int, 0, fields.Len())
+		for i := 0; i < fields.Len(); i++ {
+			numbers = append(numbers, int(fields.Get(i).Number()))
+			if fields.Get(i).Options().(*descriptorpb.FieldOptions).GetDeprecated() {
+				t.Errorf("%s is deprecated", fields.Get(i).FullName())
+			}
+		}
+		sort.Ints(numbers)
+		for index, number := range numbers {
+			if number != index+1 {
+				t.Errorf("%s field numbers = %v, want 1…%d", message.FullName(), numbers, len(numbers))
+				break
+			}
+		}
 	}
-	if field.Number() != 6 {
-		t.Errorf("SignerFrame.dkg_attestation number = %d, want 6", field.Number())
-	}
-	if !isDeprecated(field.Options()) {
-		t.Error("SignerFrame.dkg_attestation is not deprecated")
-	}
-	if !isDeprecated(messageDescriptor(t, "DKGAttestation").Options()) {
-		t.Error("DKGAttestation is not deprecated")
-	}
-}
-
-// isDeprecated reports the deprecated option of a field or message without naming the
-// generated deprecated accessors.
-func isDeprecated(options proto.Message) bool {
-	switch typed := options.(type) {
-	case *descriptorpb.FieldOptions:
-		return typed.GetDeprecated()
-	case *descriptorpb.MessageOptions:
-		return typed.GetDeprecated()
-	default:
-		return false
-	}
-}
-
-func assertReservedNumber(t *testing.T, messageName string, number protoreflect.FieldNumber) {
-	t.Helper()
-
-	message := messageDescriptor(t, protoreflect.Name(messageName))
-	if !message.ReservedRanges().Has(number) {
-		t.Errorf("%s field number %d is not reserved", messageName, number)
+	for _, enum := range enums {
+		if enum.ReservedRanges().Len() != 0 || enum.ReservedNames().Len() != 0 {
+			t.Errorf("%s reserves numbers or names", enum.FullName())
+		}
+		if enum.Options().(*descriptorpb.EnumOptions).GetDeprecated() {
+			t.Errorf("%s is deprecated", enum.FullName())
+		}
+		values := enum.Values()
+		for i := 0; i < values.Len(); i++ {
+			if values.ByNumber(protoreflect.EnumNumber(i)) == nil {
+				t.Errorf("%s has no value %d of 0…%d", enum.FullName(), i, values.Len()-1)
+			}
+			if values.Get(i).Options().(*descriptorpb.EnumValueOptions).GetDeprecated() {
+				t.Errorf("%s is deprecated", values.Get(i).FullName())
+			}
+		}
 	}
 }

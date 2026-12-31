@@ -6,28 +6,18 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// TestSignerHelloReportsRepeatedSignerBackendDescriptorsInTheHello checks that the hello
-// carries the signer's full self-reported MPC backend set. Every vault participant must
-// report its suite, curve, backend, and version so support for the account's address
-// format can be checked before a DKG attempt. The former singular field 10 remains reserved.
-func TestSignerHelloReportsRepeatedSignerBackendDescriptorsInTheHello(t *testing.T) {
+// TestSignerHelloReportsEverySuiteOfTheBuild checks that the hello carries every signing
+// suite the node's build implements, with an informational description of the build. The
+// hub derives everything else, such as the curve, from the suite.
+func TestSignerHelloReportsEverySuiteOfTheBuild(t *testing.T) {
 	t.Parallel()
 
-	hello := messageDescriptor(t, "SignerHello")
-
-	if hello.Fields().ByNumber(10) != nil {
-		t.Fatal("SignerHello field 10 (backend_descriptor) must be reserved, not a live field")
-	}
-	if !hello.ReservedRanges().Has(10) {
-		t.Fatal("SignerHello field number 10 is not reserved")
-	}
-
-	field := hello.Fields().ByNumber(12)
+	field := messageDescriptor(t, "SignerHello").Fields().ByNumber(9)
 	if field == nil {
-		t.Fatal("SignerHello field 12 is missing")
+		t.Fatal("SignerHello field 9 is missing")
 	}
 	if field.Name() != "backend_descriptors" {
-		t.Fatalf("SignerHello field 12 name = %s, want backend_descriptors", field.Name())
+		t.Fatalf("SignerHello field 9 name = %s, want backend_descriptors", field.Name())
 	}
 	if field.Kind() != protoreflect.MessageKind {
 		t.Fatalf("SignerHello.backend_descriptors kind = %s, want message", field.Kind())
@@ -44,8 +34,7 @@ func TestSignerHelloReportsRepeatedSignerBackendDescriptorsInTheHello(t *testing
 
 	assertFields(t, "SignerBackendDescriptor", map[protoreflect.FieldNumber]fieldContract{
 		1: {"suite", protoreflect.StringKind, false},
-		2: {"curve", protoreflect.StringKind, false},
-		3: {"backend", protoreflect.StringKind, false},
-		4: {"version", protoreflect.StringKind, false},
+		2: {"backend", protoreflect.StringKind, false},
+		3: {"version", protoreflect.StringKind, false},
 	})
 }

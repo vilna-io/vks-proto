@@ -1,3 +1,3 @@
 # vks.relay.v1.ActivationRequest
 # One isolated boundary; all other fields remain a reviewed valid fixture.
-challenge_canonical: "opaque" attempt_id: "1234567890123456" quorum_signer_ids: "1234567890123456" quorum_signer_ids: "1234567890123456" quorum_signer_ids: "1234567890123456" quorum_signer_ids: "1234567890123456" quorum_signer_ids: "1234567890123456"
+challenge_canonical: "opaque" attempt_id: "1234567890123456" quorum_signer_ids: "0000000000000001" quorum_signer_ids: "0000000000000002" quorum_signer_ids: "0000000000000003" quorum_signer_ids: "0000000000000004" quorum_signer_ids: "0000000000000005"

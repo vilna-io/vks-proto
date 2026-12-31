@@ -239,21 +239,21 @@ func TestAccountManifestBaseKeyEpochIsBelowKeyEpoch(t *testing.T) {
 	}
 }
 
-// Proofs of a spent key epoch belong to a transfer only, are bounded by the seats of a
-// vault version and are validated like any other certificate acceptance.
-func TestSpentEpochProofsAreBoundedAndOnlyForTransfer(t *testing.T) {
+// Proofs of a spent key epoch belong to a change of access only, are bounded by the seats
+// of a vault version and are validated like any other certificate acceptance.
+func TestSpentEpochProofsAreBoundedAndOnlyForChange(t *testing.T) {
 	t.Parallel()
 
 	v := structuralValidator(t)
 	const proof = ` spent_epoch_proofs: {canonical: "opaque" identity_signature: ` + validSig + `}`
 	proofs := func(n int) string { return strings.Repeat(proof, n) }
 	const manifest = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"`
-	transfer := manifest + ` key_epoch: 3 base_key_epoch: 2`
+	change := manifest + ` key_epoch: 3 base_key_epoch: 2`
 	validateText(t, v, "AccountManifest", manifest+` key_epoch: 0`+proofs(1), false)
 	for _, n := range []int{0, 1, 5} {
-		validateText(t, v, "AccountManifest", transfer+proofs(n), true)
+		validateText(t, v, "AccountManifest", change+proofs(n), true)
 	}
-	validateText(t, v, "AccountManifest", transfer+proofs(6), false)
-	validateText(t, v, "AccountManifest", transfer+` spent_epoch_proofs: {canonical: "" identity_signature: `+validSig+`}`, false)
-	validateText(t, v, "AccountManifest", transfer+` spent_epoch_proofs: {canonical: "opaque" identity_signature: "`+strings.Repeat("s", 63)+`"}`, false)
+	validateText(t, v, "AccountManifest", change+proofs(6), false)
+	validateText(t, v, "AccountManifest", change+` spent_epoch_proofs: {canonical: "" identity_signature: `+validSig+`}`, false)
+	validateText(t, v, "AccountManifest", change+` spent_epoch_proofs: {canonical: "opaque" identity_signature: "`+strings.Repeat("s", 63)+`"}`, false)
 }

@@ -2,6 +2,7 @@ package relayv1
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,7 +18,7 @@ import (
 func TestReviewedSignerCorpusAndWirePresence(t *testing.T) {
 	v := structuralValidator(t)
 	paths, err := filepath.Glob("testdata/structural/*.textproto")
-	if err != nil || len(paths) != 39 {
+	if err != nil || len(paths) != 38 {
 		t.Fatalf("corpus inventory: %d fixtures, %v", len(paths), err)
 	}
 	for _, path := range paths {
@@ -146,7 +147,7 @@ func TestSignerCollectionBounds(t *testing.T) {
 			list := m.Mutable(f).List()
 			list.Truncate(0)
 			for i := 0; i < size; i++ {
-				list.Append(protoreflect.ValueOfBytes([]byte("1234567890123456")))
+				list.Append(protoreflect.ValueOfBytes([]byte(fmt.Sprintf("%016d", i+1))))
 			}
 			if (v.Validate(m) == nil) != (size >= tc.min && size <= tc.max) {
 				t.Fatalf("%s.%s size %d", tc.message, tc.field, size)

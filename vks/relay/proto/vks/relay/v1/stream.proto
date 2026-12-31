@@ -10,56 +10,48 @@ import "vks/relay/v1/signer_replacement.proto";
 
 option features.default_symbol_visibility = STRICT;
 
-// SignerFrame is one signer-to-Hub stream operation. An empty payload is how a case added
-// by a newer signer decodes. After the hello exchange completes, the Hub answers it instead
-// of closing the stream; before that, such a frame ends the attempt.
+// SignerFrame is one node-to-hub stream operation. After the hello exchange completes, a
+// frame whose payload case the receiver does not know decodes with an empty payload, and
+// the receiver answers it with PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE; before that, such
+// a frame ends the attempt.
 export message SignerFrame {
-  reserved 5;
-
   oneof payload {
     SignerHello signer_hello = 1;
     Heartbeat heartbeat = 2;
     VaultAcceptance vault_acceptance = 3;
     RelayEnvelope mpc_relay = 4;
-    // Deprecated: signers send key_attestation. A Hub answers a dkg_attestation frame as
-    // unsupported. The number will be reserved in a later release.
-    DKGAttestation dkg_attestation = 6 [deprecated = true];
-    ActivationAttestation activation_attestation = 7;
-    CertificateAcceptance certificate_acceptance = 8;
-    TransactionApproval transaction_approval = 9;
-    ProtocolError protocol_error = 10;
-    TransactionResult transaction_result = 11;
-    RelayAccepted relay_accepted = 12;
-    SignerBundleRequest signer_bundle_request = 13;
-    KeyAttestation key_attestation = 14;
-    VaultConflictReport vault_conflict_report = 15;
-    VaultLineageRequest vault_lineage_request = 16;
+    ActivationAttestation activation_attestation = 5;
+    CertificateAcceptance certificate_acceptance = 6;
+    TransactionApproval transaction_approval = 7;
+    ProtocolError protocol_error = 8;
+    TransactionResult transaction_result = 9;
+    RelayAccepted relay_accepted = 10;
+    SignerBundleRequest signer_bundle_request = 11;
+    KeyAttestation key_attestation = 12;
+    VaultConflictReport vault_conflict_report = 13;
+    VaultLineageRequest vault_lineage_request = 14;
   }
 }
 
-// HubFrame is one Hub-to-signer stream operation. An empty payload is how a case added
-// by a newer Hub decodes. After the hello exchange completes, the signer answers it instead
-// of closing the stream; before that, such a frame ends the attempt.
+// HubFrame is one hub-to-node stream operation, with the same rule for an unknown case.
 export message HubFrame {
-  reserved 6, 7, 10;
-
   oneof payload {
     HubHello hub_hello = 1;
     Heartbeat heartbeat = 2;
     VaultInvitation vault_invitation = 3;
     AccountManifest account_manifest = 4;
     RelayEnvelope mpc_relay = 5;
-    ActivationRequest activation_request = 8;
-    AccountCertificate account_certificate = 9;
-    ProtocolError protocol_error = 11;
-    RelayStored relay_stored = 12;
-    TransactionDecisionRequest transaction_decision_request = 13;
-    SigningAttemptRequest signing_attempt_request = 14;
-    AccountClosed account_closed = 15;
-    CeremonyAbort ceremony_abort = 16;
-    SignerBundleResult signer_bundle_result = 17;
-    UpdateRequired update_required = 18;
-    VaultRevisionNotice vault_revision_notice = 19;
-    VaultLineage vault_lineage = 20;
+    ActivationRequest activation_request = 6;
+    AccountCertificate account_certificate = 7;
+    ProtocolError protocol_error = 8;
+    RelayStored relay_stored = 9;
+    TransactionDecisionRequest transaction_decision_request = 10;
+    SigningAttemptRequest signing_attempt_request = 11;
+    AccountClosed account_closed = 12;
+    CeremonyAbort ceremony_abort = 13;
+    SignerBundleResult signer_bundle_result = 14;
+    UpdateRequired update_required = 15;
+    VaultRevisionNotice vault_revision_notice = 16;
+    VaultLineage vault_lineage = 17;
   }
 }

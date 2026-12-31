@@ -6,69 +6,79 @@ import "buf/validate/validate.proto";
 
 option features.default_symbol_visibility = STRICT;
 
-// SignerBackendDescriptor is one of the signer's self-reported MPC backends. It is
-// diagnostic and unsigned: the Hub uses the signer's full reported set to check that every
-// vault participant supports the account's address format before minting a DKG attempt; the
-// binding check is the signed DKG attestation against the manifest at convergence.
+// SignerBackendDescriptor is one signing suite the node's build implements, with a
+// description of the build. Unsigned and outside every hash. The hub uses `suite` to
+// decide whether every participant of a vault can hold an account whose address format
+// needs that suite; `backend` and `version` are informational text for the operator and
+// decide nothing.
 export message SignerBackendDescriptor {
-  string suite = 1; // the reported protocol.Suite, e.g. cb-mpc/ecdsa-mp-ac/v1
-  string curve = 2; // the reported protocol.Curve, e.g. secp256k1
-  string backend = 3; // the MPC backend name, e.g. cb-mpc
-  string version = 4; // composite backend build version, e.g. v0.2.1+cb-mpc-go/v0.1.0-beta
+  // A protocol.Suite of vks-core, for example cb-mpc/ecdsa-mp-ac/v1.
+  string suite = 1 [(buf.validate.field) = {
+    required: true
+    string: {
+      max_bytes: 64
+      pattern: "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)+$"
+    }
+  }];
+  // The signing library's name, for example cb-mpc. Informational.
+  string backend = 2 [(buf.validate.field).string.max_bytes = 64];
+  // The build's own description of the library version. Informational; never compared.
+  string version = 3 [(buf.validate.field).string.max_bytes = 256];
 }
 
-// SignerHello carries the exact fields used to reconstruct and verify the signed
-// canonical core SignerHelloBody. Protocol version is the numeric signer protocol version,
-// not the canonical-layout version of that body. The schema does not pin it: the receiver
-// decides which protocol versions it supports and answers an unsupported one itself.
+// SignerHello carries the fields from which the receiver rebuilds and verifies the signed
+// canonical core SignerHelloBody (signer_id, hub_id, hub_nonce, session_generation,
+// sent_at_unix_ms, protocol_version, release_version, capabilities). name and
+// backend_descriptors are outside the signed body: the authenticated session identifies
+// their sender, and they authorize nothing. The schema does not pin protocol_version; a
+// receiver that does not speak it answers PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL.
 export message SignerHello {
-  reserved 2, 7, 10;
-
   bytes signer_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
-  bytes hub_nonce = 3 [(buf.validate.field) = {
+  bytes hub_nonce = 2 [(buf.validate.field) = {
     required: true
     bytes: {len: 32}
   }];
-  uint64 session_generation = 4 [(buf.validate.field) = {
+  uint64 session_generation = 3 [(buf.validate.field) = {
     uint64: {lte: 9223372036854775807}
   }];
-  int64 sent_at_unix_ms = 5;
-  bytes identity_signature = 6 [(buf.validate.field) = {
+  int64 sent_at_unix_ms = 4;
+  bytes identity_signature = 5 [(buf.validate.field) = {
     required: true
     bytes: {len: 64}
   }];
-  uint64 protocol_version = 8 [(buf.validate.field) = {
+  uint64 protocol_version = 6 [(buf.validate.field) = {
     required: true
     uint64: {gt: 0}
   }];
-  bytes hub_id = 9 [(buf.validate.field) = {
+  bytes hub_id = 7 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
-  // Self-declared display name, outside the signed body like
-  // backend_descriptors: the session itself authenticates the sender.
-  string name = 11;
-  // Every self-reported MPC backend the signer supports, unsigned and diagnostic like the
-  // single backend_descriptor it replaces (field 10, reserved): the Hub records the most
-  // recent array it heard per signer and uses it to check that every vault participant
-  // announced the account's address format before minting a DKG attempt.
-  repeated SignerBackendDescriptor backend_descriptors = 12 [(buf.validate.field) = {
-    repeated: {min_items: 1}
+  // Display name the node's administrator set. At most 256 bytes; the hub applies its own
+  // name rules and answers a name it does not keep with SIGNER_NAME_STATUS_CONFLICT or an
+  // empty signer_name, never by refusing the session.
+  string name = 8 [(buf.validate.field).string.max_bytes = 256];
+  // Every suite the build implements, at most eight. Each hello replaces the previous set.
+  repeated SignerBackendDescriptor backend_descriptors = 9 [(buf.validate.field) = {
+    repeated: {
+      min_items: 1
+      max_items: 8
+    }
   }];
-  // The signer's release as MAJOR.MINOR.PATCH, without a v prefix or suffix.
-  string release_version = 13 [(buf.validate.field) = {
+  // The node's release as MAJOR.MINOR.PATCH, without a v prefix or suffix.
+  string release_version = 10 [(buf.validate.field) = {
     required: true
     string: {pattern: "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"}
   }];
-  // Optional behaviours the signer build implements, such as relay.support.v1. The list is
-  // signed in the order sent, which must be strictly ascending by byte order. The schema
-  // checks only uniqueness; the receiver refuses a list that is not ascending. A reader
-  // keeps well-formed names it does not know. Neither the release nor the capabilities
-  // authorize anything: they only describe the build for compatibility decisions.
-  repeated string capabilities = 14 [(buf.validate.field) = {
+  // Optional behaviours the build implements. The names this contract defines are the
+  // network families, family.<family>.v1. The list is signed in the order sent, which must
+  // be strictly ascending by byte order; the schema checks uniqueness and the receiver
+  // refuses a list that is not ascending. A reader keeps well-formed names it does not
+  // know. A capability is an advertisement, never an authorization.
+  repeated string capabilities = 11 [(buf.validate.field) = {
     repeated: {
       max_items: 64
       unique: true
@@ -229,81 +239,47 @@ export message Heartbeat {
   }];
 }
 
-// ProtocolErrorCode is the peer-error action vocabulary. Readers keep codes they do not
+// ProtocolErrorCode names a failure of the stream itself, not of the work it carries: work a
+// node cannot or will not do is answered with SignerAnswer. Readers keep codes they do not
 // know.
 enum ProtocolErrorCode {
   PROTOCOL_ERROR_CODE_UNSPECIFIED = 0;
+  // The receiver cannot take more frames of this kind now; the sender slows down.
   PROTOCOL_ERROR_CODE_CONTROL_OVERLOAD = 1;
-  PROTOCOL_ERROR_CODE_STALE_ATTEMPT = 2;
-  PROTOCOL_ERROR_CODE_ATTEMPT_EXPIRED = 3;
-  PROTOCOL_ERROR_CODE_ENVELOPE_REPLAY = 4;
-  PROTOCOL_ERROR_CODE_INVALID_ENVELOPE = 5;
-  PROTOCOL_ERROR_CODE_NATIVE_STATE_LOST = 6;
-  PROTOCOL_ERROR_CODE_PUBLIC_KEY_MISMATCH = 7;
-  PROTOCOL_ERROR_CODE_SESSION_PREEMPTED = 8;
-  PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL = 9;
-  PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH = 10;
-  // The signer's own account state contradicts the control the hub sent: an
-  // AccountClosed for an account the signer holds active, or any control frame
-  // that would advance an account the signer already holds terminal. A repeated
-  // AccountClosed is not one of them: the announcement is idempotent by design,
-  // so an already terminal account answers it with silence, not this code.
-  // The same holds for a repeated or late CeremonyAbort, including one for an
-  // attempt the signer has already finished and reported: it is idempotent by
-  // the same design, and answered with silence, not this code.
-  PROTOCOL_ERROR_CODE_ACCOUNT_STATE_INVALID = 11;
-  // The signer refuses an announced intent whose payload the account's chain
-  // family rejects as invalid. The refusal is terminal: the attempt is closed
-  // for that intent, and its redelivery produces no further signing work.
-  PROTOCOL_ERROR_CODE_INTENT_INVALID = 12;
-  // The receiver does not know the frame it was sent, such as a payload case added by a
-  // newer peer, which decodes as an empty payload, or the frame is a case the receiver no
-  // longer accepts, such as a deprecated one. Sent only after the hello exchange completes;
-  // before that, such a frame ends the attempt.
-  PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE = 13;
+  // A relay envelope whose message id the receiver already accepted.
+  PROTOCOL_ERROR_CODE_ENVELOPE_REPLAY = 2;
+  // A relay envelope that does not decode, verify or match its projections.
+  PROTOCOL_ERROR_CODE_INVALID_ENVELOPE = 3;
+  // A hello whose session generation is not above the one the hub holds.
+  PROTOCOL_ERROR_CODE_SESSION_PREEMPTED = 4;
+  // A hello of a protocol number the receiver does not speak.
+  PROTOCOL_ERROR_CODE_UNSUPPORTED_PROTOCOL = 5;
+  // A hello whose identities do not match the receiver's pairing.
+  PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH = 6;
+  // A frame whose case the receiver does not know, or does not accept in this direction.
+  // Sent only after the hello exchange completes.
+  PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE = 7;
 }
 
-// ProtocolError carries every correlation value known at the failure site. Empty byte
-// fields mean that axis is not known. Explicit scalar presence distinguishes an unknown
-// key epoch from the valid initial epoch zero and an unknown session from generation zero.
+// ProtocolError reports a failure of the stream. Empty byte fields mean the axis is not
+// known; explicit presence tells an unknown session generation from generation zero. A
+// receiver never answers a ProtocolError with a ProtocolError.
 export message ProtocolError {
-  reserved 3;
-
   ProtocolErrorCode code = 1 [(buf.validate.field) = {
     required: true
     enum: {not_in: 0}
   }];
-  string message = 2;
-  bytes control_resource_id = 4 [(buf.validate.field).cel = {
-    id: "error.control_resource_id.shape"
-    message: "nonempty correlation must have the declared shape"
-    expression: "this.size() == 0 || this.size() == 16"
-  }];
-  bytes account_id = 5 [(buf.validate.field).cel = {
-    id: "error.account_id.shape"
-    message: "nonempty correlation must have the declared shape"
-    expression: "this.size() == 0 || this.size() == 16"
-  }];
-  bytes account_manifest_hash = 6 [(buf.validate.field).cel = {
-    id: "error.account_manifest_hash.shape"
-    message: "nonempty correlation must have the declared shape"
-    expression: "this.size() == 0 || (this.size() == 71 && string(this).matches(\"^sha256:[0-9a-f]{64}$\"))"
-  }];
-  uint64 key_epoch = 7;
-  bytes attempt_id = 8 [(buf.validate.field).cel = {
+  // Human-readable text for logs. Never shown as a reason and never parsed.
+  string message = 2 [(buf.validate.field).string.max_bytes = 256];
+  bytes attempt_id = 3 [(buf.validate.field).cel = {
     id: "error.attempt_id.shape"
     message: "nonempty correlation must have the declared shape"
     expression: "this.size() == 0 || this.size() == 16"
   }];
-  bytes message_id = 9 [(buf.validate.field).cel = {
+  bytes message_id = 4 [(buf.validate.field).cel = {
     id: "error.message_id.shape"
     message: "nonempty correlation must have the declared shape"
     expression: "this.size() == 0 || this.size() == 16"
   }];
-  bytes signer_id = 10 [(buf.validate.field).cel = {
-    id: "error.signer_id.shape"
-    message: "nonempty correlation must have the declared shape"
-    expression: "this.size() == 0 || this.size() == 16"
-  }];
-  uint64 session_generation = 11;
+  uint64 session_generation = 5;
 }

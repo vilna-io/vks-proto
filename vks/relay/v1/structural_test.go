@@ -53,12 +53,12 @@ func TestSignerStructuralAdmission(t *testing.T) {
 func TestProtocolErrorUnknownCorrelationsRemainOptional(t *testing.T) {
 	v := structuralValidator(t)
 	validateText(t, v, "ProtocolError", "code: PROTOCOL_ERROR_CODE_INVALID_ENVELOPE", true)
-	validateText(t, v, "ProtocolError", `code: PROTOCOL_ERROR_CODE_INVALID_ENVELOPE account_id: "" attempt_id: "" message_id: "" signer_id: "" control_resource_id: "" account_manifest_hash: "" key_epoch: 0 session_generation: 0`, true)
+	validateText(t, v, "ProtocolError", `code: PROTOCOL_ERROR_CODE_INVALID_ENVELOPE attempt_id: "" message_id: "" session_generation: 0`, true)
 }
 
 func TestHelloInvalidDisplayNameDoesNotRejectSession(t *testing.T) {
 	v := structuralValidator(t)
-	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 2 backend_descriptors: {} release_version: "0.10.0"`
+	const hello = `signer_id: "1234567890123456" hub_id: "1234567890123456" hub_nonce: "12345678901234567890123456789012" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss" protocol_version: 2 backend_descriptors: {suite: "cb-mpc/ecdsa-mp-ac/v1"} release_version: "0.10.0"`
 	for _, name := range []string{"", ` name: ""`, ` name: "bad\nname"`} {
 		validateText(t, v, "SignerHello", hello+name, true)
 	}

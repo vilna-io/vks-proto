@@ -1,0 +1,3 @@
+# vks.relay.v1.CertificateAcceptance
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+canonical: "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" identity_signature: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"

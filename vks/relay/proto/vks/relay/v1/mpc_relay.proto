@@ -8,7 +8,9 @@ option features.default_symbol_visibility = STRICT;
 
 // RelayEnvelope carries the exact signed and encrypted canonical core envelope bytes plus
 // routing projections that the untrusted Hub validates against header_canonical before
-// durable insertion. Key epoch zero is valid. Ciphertext is opaque to the Hub.
+// durable insertion. Key epoch zero is valid. An envelope of an attempt the node has not
+// admitted is dropped and answered with silence; the node stores nothing for it and the hub
+// delivers it again.
 export message RelayEnvelope {
   bytes header_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -18,12 +20,10 @@ export message RelayEnvelope {
     required: true
     bytes: {len: 32}
   }];
+  // Opaque to the hub. The frame size limit bounds it.
   bytes ciphertext = 3 [(buf.validate.field) = {
     required: true
-    bytes: {
-      min_len: 16
-      max_len: 4194320
-    }
+    bytes: {min_len: 16}
   }];
   bytes sender_signature = 4 [(buf.validate.field) = {
     required: true
@@ -55,7 +55,8 @@ export message RelayEnvelope {
     required: true
     bytes: {len: 16}
   }];
-  string suite = 11;
+  // Routing projection of the header's suite; the hub checks it against header_canonical.
+  string suite = 11 [(buf.validate.field).string.max_bytes = 64];
   bytes sender_signer_id = 12 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}

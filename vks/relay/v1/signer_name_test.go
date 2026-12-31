@@ -7,22 +7,21 @@ import (
 )
 
 // TestSignerHelloAnnouncesAndHubHelloAnswersTheSignerName proves the signer
-// name fields (relay v0.2.0) are unsigned display metadata living outside
-// every signed body, exactly like backend_descriptor: SignerHello.name (11)
-// is self-declared, and HubHello.signer_name (8) / signer_name_status (9)
-// are the Hub's answer about its own catalogue. No decision — enrollment,
-// DKG, signing — rests on this name; a signed canonical body never carries
-// it, so it can never gain authentication weight it does not have.
+// name fields are unsigned display metadata outside every signed body, like
+// backend_descriptors: SignerHello.name (8) is set by the node's administrator,
+// and HubHello.signer_name (8) / signer_name_status (9) are the hub's answer
+// about its own catalogue. No decision rests on this name; a signed canonical
+// body never carries it.
 func TestSignerHelloAnnouncesAndHubHelloAnswersTheSignerName(t *testing.T) {
 	t.Parallel()
 
 	hello := messageDescriptor(t, "SignerHello")
-	name := hello.Fields().ByNumber(11)
+	name := hello.Fields().ByNumber(8)
 	if name == nil {
-		t.Fatal("SignerHello field 11 is missing")
+		t.Fatal("SignerHello field 8 is missing")
 	}
 	if name.Name() != "name" {
-		t.Fatalf("SignerHello field 11 name = %s, want name", name.Name())
+		t.Fatalf("SignerHello field 8 name = %s, want name", name.Name())
 	}
 	if name.Kind() != protoreflect.StringKind {
 		t.Fatalf("SignerHello.name kind = %s, want string", name.Kind())

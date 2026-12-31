@@ -6,9 +6,8 @@ import "buf/validate/validate.proto";
 
 option features.default_symbol_visibility = STRICT;
 
-// VaultInvitation carries an exact canonical core VaultManifest artifact. The manifest may be
-// of any version of the vault: a later version is a manifest with a larger sequence and a
-// link to its previous version.
+// VaultInvitation carries an exact canonical core VaultManifest: the first version of a vault
+// (sequence 0) or a later version (a larger sequence naming its previous version).
 export message VaultInvitation {
   bytes manifest_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -16,7 +15,7 @@ export message VaultInvitation {
   }];
 }
 
-// VaultAcceptance carries an exact signed canonical core VaultAcceptance artifact.
+// VaultAcceptance carries an exact signed canonical core VaultAcceptance.
 export message VaultAcceptance {
   bytes acceptance_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -28,33 +27,26 @@ export message VaultAcceptance {
   }];
 }
 
-// AccountManifest announces one Hub-minted attempt for an account: key generation with key
-// epoch zero, or a transfer of an existing account with a key epoch above zero. It replaces
-// CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
-// only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
-// valid initial share generation: it starts key generation and is refused for an account
-// the signer already knows. A key epoch above zero never starts key generation.
+// AccountManifest starts one hub-minted session for an account: a key generation at key
+// epoch zero, or a change of access at a key epoch above zero, which moves the account from
+// the holders of its active state to the holders of the vault's current final version.
+// manifest_canonical is the exact canonical core AccountManifest; the node verifies the
+// vault hash inside it itself.
 //
-// base_key_epoch is the Hub's unsigned statement of the certified key epoch a transfer
-// starts from: below key_epoch for a transfer, zero with key epoch zero. No signature or
-// hash covers it, and the core AccountManifest does not contain it. The signer checks it
-// against the certificate it itself holds for that key epoch and treats it as evidence of
-// nothing. The attempt deadline is capped by the account manifest's own expiry.
+// Unsigned fields: attempt_id (the session number), starts_at_unix_ms,
+// attempt_deadline_unix_ms, base_key_epoch and spent_epoch_proofs belong to this run and to
+// no state; no signature or hash of the manifest covers them. key_epoch is a routing
+// projection of the manifest's own key epoch; a node refuses a frame whose key_epoch differs
+// from the manifest's.
 //
-// A transfer manifest keeps the account id, the address format and the protocol block of
-// the account's certificate at the base key epoch. A signer that holds that certificate
-// refuses a manifest that changes any of them, before it stores or decrypts anything.
+// A change of access keeps the account id, the address format and the suite of the
+// certificate at base_key_epoch; a node that holds that certificate refuses a manifest that
+// changes any of them before it stores anything.
 //
-// A signer admits a transfer manifest only at a key epoch above its floor and at most 16
-// above it. The floor is the greater of the key epoch of the certificate the transfer
-// starts from and the greatest key epoch at which the signer itself signed a certificate
-// acceptance of the account. spent_epoch_proofs let a signer that did not sign at the key
-// epochs the other holders signed at admit the next one: see that field. A signer that
-// refuses a transfer manifest for its key epoch and has itself signed a certificate
-// acceptance of the account also sends that stored acceptance again in
-// SignerFrame.certificate_acceptance. A Hub keeps a verified acceptance it was sent even
-// when it matches no certificate it is collecting acceptances for, and does not treat it as
-// a fault.
+// A node admits a change at a key epoch above its floor and at most 16 above it. The floor is
+// the greater of base_key_epoch and the greatest key epoch for which the node itself signed a
+// certificate acceptance of the account; spent_epoch_proofs may raise it for one judgement
+// (see that field).
 export message AccountManifest {
   option (buf.validate.message).cel = {
     id: "base_key_epoch_below_key_epoch"
@@ -62,7 +54,7 @@ export message AccountManifest {
     expression: "this.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch"
   };
   option (buf.validate.message).cel = {
-    id: "spent_epoch_proofs_only_for_transfer"
+    id: "spent_epoch_proofs_only_for_change"
     message: "spent_epoch_proofs must be empty when key_epoch is 0"
     expression: "this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0"
   };
@@ -81,48 +73,31 @@ export message AccountManifest {
     bytes: {min_len: 1}
   }];
   uint64 key_epoch = 5;
+  // Capped by the account manifest's own expiry.
   int64 attempt_deadline_unix_ms = 6;
+  // The key epoch of the account's active state the change starts from. Zero with key epoch
+  // zero. The node checks it against the certificate it holds for that key epoch and treats
+  // it as evidence of nothing.
   uint64 base_key_epoch = 7;
-  // Proofs that key epochs of the account were spent. Each entry is an exact signed
-  // canonical core CertificateAcceptance of this account by a holder of the vault version
-  // the manifest names; the Hub attaches at most one per holder. No signature or hash of
-  // the manifest covers the field. The signer verifies every proof itself, under the
-  // identity key its own record of that vault version gives the proof's signer, and
-  // requires each to name the manifest's account and no two to have one signer. It refuses
-  // a frame with a proof that fails any of this and stores nothing.
-  //
-  // From valid proofs the signer raises its floor for this one judgement, in two ways: to
-  // the greatest proof key epoch that is above the floor and at most 4294967296 above it;
-  // and, without that limit, to the greatest key epoch v such that the signers of the
-  // proofs at or above v are a set the vault version's access rule authorises to sign. It
-  // stores nothing from a proof and judges the proofs again on every frame. A proof that
-  // raises nothing is not an error.
+  // Proofs that key epochs of the account were spent: exact signed canonical core
+  // CertificateAcceptance artifacts of this account by holders of the vault version the
+  // manifest names, at most one per holder. The node verifies each under the identity key its
+  // own record of that version gives the proof's signer and refuses the frame, storing
+  // nothing, if any proof fails or two have one signer. From valid proofs it raises its floor
+  // for this one judgement: to the greatest proof key epoch above the floor and at most
+  // 4294967296 above it; and, without that limit, to the greatest key epoch v such that the
+  // signers of the proofs at or above v are a set the version's access rule authorizes. It
+  // stores nothing from a proof. A proof that raises nothing is not an error.
   repeated CertificateAcceptance spent_epoch_proofs = 8 [(buf.validate.field) = {
     repeated: {max_items: 5}
   }];
 }
 
-// DKGAttestation carries an exact signed canonical core DKGAttestation artifact.
-//
-// Deprecated: signers send key_attestation instead, and a Hub answers a dkg_attestation
-// frame as unsupported. The message and its field number stay until a later release
-// reserves them.
-export message DKGAttestation {
-  option deprecated = true;
-
-  bytes canonical = 1 [(buf.validate.field) = {
-    required: true
-    bytes: {min_len: 1}
-  }];
-  bytes identity_signature = 2 [(buf.validate.field) = {
-    required: true
-    bytes: {len: 64}
-  }];
-}
-
-// ActivationRequest carries an exact canonical core ActivationChallenge and identifies the
-// Hub-minted activation attempt and minimal quorum asked to perform the self-test. The
-// attempt deadline is the attempt's own; it never extends the account manifest's expiry.
+// ActivationRequest carries an exact canonical core ActivationChallenge and asks one minimal
+// quorum to sign it, as the self-test of a key generation or of a change of access.
+// quorum_signer_ids is strictly ascending by byte order, and a node refuses any other list; the
+// signer with the smallest id is the result party. The attempt deadline is the self-test's own
+// and is never extended by a participant.
 export message ActivationRequest {
   bytes challenge_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -132,6 +107,7 @@ export message ActivationRequest {
     repeated: {
       min_items: 1
       max_items: 5
+      unique: true
       items: {
         bytes: {len: 16}
       }
@@ -145,7 +121,8 @@ export message ActivationRequest {
 }
 
 // ActivationAttestation carries an exact signed canonical core ActivationAttestation. Only
-// the designated result party sets quorum_signature; absence otherwise is expected.
+// the result party sets quorum_signature: the quorum's signature over the challenge, at most
+// 256 bytes, which the hub verifies under the account's public key.
 export message ActivationAttestation {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
@@ -155,14 +132,20 @@ export message ActivationAttestation {
     required: true
     bytes: {len: 64}
   }];
-  bytes quorum_signature = 3;
+  bytes quorum_signature = 3 [(buf.validate.field).bytes.max_len = 256];
 }
 
-// CertificateAcceptance carries an exact signed canonical core CertificateAcceptance.
+// CertificateAcceptance carries an exact signed canonical core CertificateAcceptance. Its
+// canonical encoding has fixed widths and is exactly 206 bytes: a one-byte field count and
+// seven fields, each with a one-byte length (version 8, signer id 16, account id 16, manifest
+// hash 71, key epoch 8, certificate hash 71, time 8).
 export message CertificateAcceptance {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
-    bytes: {min_len: 1}
+    bytes: {
+      min_len: 1
+      max_len: 206
+    }
   }];
   bytes identity_signature = 2 [(buf.validate.field) = {
     required: true
@@ -182,18 +165,17 @@ export message AccountCertificate {
   }];
 }
 
-// AccountClosed is the hub's own statement that a non-active account is over: failed,
-// expired or aborted. Idempotent, derived from committed state, re-announced on connect and
-// on every reconciliation tick. A signer retires a provisioning account on it and refuses it
-// for an active one. It does not end a transfer of an active account: CeremonyAbort does.
+// AccountClosed is the hub's statement that an account that never became active is over:
+// failed, expired or aborted. Idempotent, derived from committed state and repeated on
+// connect and on every reconciliation tick. A node retires a provisioning account on it,
+// answers a repeat for an account it already retired with silence, and refuses it for an
+// active account. It does not end a session of an active account: CeremonyAbort does.
 export message AccountClosed {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
-  // The manifest hash as the artifacts spell it -- the ASCII of
-  // "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
-  // own convention for the field of this name.
+  // ASCII "sha256:<lowercase hex>", as in RelayEnvelope.
   bytes account_manifest_hash = 2 [(buf.validate.field) = {
     required: true
     bytes: {
@@ -201,18 +183,13 @@ export message AccountClosed {
       pattern: "^sha256:[0-9a-f]{64}$"
     }
   }];
-  // The hub's failure_code, or "expired" / "aborted" for the state-named causes.
-  string reason = 3;
 }
 
-// CeremonyAbort is the hub's own statement that one ceremony attempt is over -- expired,
-// replaced by a re-mint, or closed by a reported failure. A transfer attempt is closed the
-// same way, and its abort carries the hash of that attempt's own account manifest, not of
-// the manifest the account was created with. Idempotent, derived from committed state,
-// re-announced while the closed attempt's own deadline has not passed and silent
-// afterwards, because a signer closes the run on that same deadline itself.
-// It carries no reason: the hub states the fact, and the signer records its own terminal
-// reason for the run it stops.
+// CeremonyAbort is the hub's statement that one session is over: expired, replaced by a new
+// run or closed by a reported failure. For a change of access, account_manifest_hash is the
+// hash of that session's own account manifest. Idempotent, derived from committed state,
+// repeated until the session's own deadline and silent afterwards. It carries no reason: the
+// node records its own.
 export message CeremonyAbort {
   bytes attempt_id = 1 [(buf.validate.field) = {
     required: true
@@ -222,9 +199,6 @@ export message CeremonyAbort {
     required: true
     bytes: {len: 16}
   }];
-  // The manifest hash as the artifacts spell it -- the ASCII of
-  // "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
-  // own convention for the field of this name.
   bytes account_manifest_hash = 3 [(buf.validate.field) = {
     required: true
     bytes: {
@@ -234,8 +208,8 @@ export message CeremonyAbort {
   }];
 }
 
-// TransactionDecisionRequest asks the manager path for a decision before any signing
-// attempt exists. The intent artifact owns account, account-manifest, and key-epoch bindings.
+// TransactionDecisionRequest asks the node's managers for a decision on an intent before any
+// signing attempt exists. The intent owns the account, account manifest and key epoch.
 export message TransactionDecisionRequest {
   bytes intent_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -243,7 +217,7 @@ export message TransactionDecisionRequest {
   }];
 }
 
-// TransactionApproval carries the exact signed manager approval or rejection artifact.
+// TransactionApproval carries the exact signed manager approval or rejection.
 export message TransactionApproval {
   bytes canonical = 1 [(buf.validate.field) = {
     required: true
@@ -255,8 +229,9 @@ export message TransactionApproval {
   }];
 }
 
-// SigningAttemptRequest announces the fresh Hub-minted signing attempt after approvals.
-// The intent remains exact canonical bytes; the attempt deadline never extends its expiry.
+// SigningAttemptRequest announces a hub-minted signing attempt after approvals.
+// quorum_signer_ids is strictly ascending by byte order, and a node refuses any other list. The
+// attempt deadline never extends the intent's expiry.
 export message SigningAttemptRequest {
   bytes intent_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -266,6 +241,7 @@ export message SigningAttemptRequest {
     repeated: {
       min_items: 1
       max_items: 5
+      unique: true
       items: {
         bytes: {len: 16}
       }
@@ -278,11 +254,9 @@ export message SigningAttemptRequest {
   int64 attempt_deadline_unix_ms = 4;
 }
 
-// TransactionResult carries the exact immutable canonical core TransactionResult artifact.
+// TransactionResult carries the exact immutable canonical core TransactionResult.
 export message TransactionResult {
-  reserved 1 to 3;
-
-  bytes canonical = 4 [(buf.validate.field) = {
+  bytes canonical = 1 [(buf.validate.field) = {
     required: true
     bytes: {min_len: 1}
   }];

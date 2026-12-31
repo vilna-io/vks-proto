@@ -8,8 +8,10 @@ otherwise the test rejects a refusal caused by unrelated missing fields.
 The matrix covers token/endpoint absence and empty values; enrollment time presence
 with explicit zero allowed; hello and envelope protocol version required and greater
 than 0, with 1 and 2 valid; persisted generation0..MaxInt64; well-sized malformed
-hash spelling; absent/empty/valid/malformed optional error axes; backend minimum,
-quorum1..5, acceptance maximum5 and lookup/bundle maximum64.
+hash spelling; absent/empty/valid/malformed optional error axes; backend
+descriptors 1..8 with suite pattern and byte bounds; name and error message at most
+256 bytes; quorum1..5 without duplicates; quorum signature at most 256 bytes;
+acceptance canonical at most 206 bytes; acceptance maximum5 and lookup/bundle maximum64.
 ProtocolError generationMaxUint64 remains valid because it is diagnostic correlation,
 not a persisted session fence. Existing fixtures separately retain invalid display
 metadata, epoch0, explicitfalse completion and unknown correlations.

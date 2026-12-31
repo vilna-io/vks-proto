@@ -21,9 +21,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// VaultInvitation carries an exact canonical core VaultManifest artifact. The manifest may be
-// of any version of the vault: a later version is a manifest with a larger sequence and a
-// link to its previous version.
+// VaultInvitation carries an exact canonical core VaultManifest: the first version of a vault
+// (sequence 0) or a later version (a larger sequence naming its previous version).
 type VaultInvitation struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_ManifestCanonical []byte                 `protobuf:"bytes,1,opt,name=manifest_canonical,json=manifestCanonical"`
@@ -102,7 +101,7 @@ func (b0 VaultInvitation_builder) Build() *VaultInvitation {
 	return m0
 }
 
-// VaultAcceptance carries an exact signed canonical core VaultAcceptance artifact.
+// VaultAcceptance carries an exact signed canonical core VaultAcceptance.
 type VaultAcceptance struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AcceptanceCanonical []byte                 `protobuf:"bytes,1,opt,name=acceptance_canonical,json=acceptanceCanonical"`
@@ -214,33 +213,26 @@ func (b0 VaultAcceptance_builder) Build() *VaultAcceptance {
 	return m0
 }
 
-// AccountManifest announces one Hub-minted attempt for an account: key generation with key
-// epoch zero, or a transfer of an existing account with a key epoch above zero. It replaces
-// CeremonyStart: it carries the exact canonical core AccountManifest artifact rather than
-// only a hash, so the signer verifies vault_hash within it itself. Key epoch zero is the
-// valid initial share generation: it starts key generation and is refused for an account
-// the signer already knows. A key epoch above zero never starts key generation.
+// AccountManifest starts one hub-minted session for an account: a key generation at key
+// epoch zero, or a change of access at a key epoch above zero, which moves the account from
+// the holders of its active state to the holders of the vault's current final version.
+// manifest_canonical is the exact canonical core AccountManifest; the node verifies the
+// vault hash inside it itself.
 //
-// base_key_epoch is the Hub's unsigned statement of the certified key epoch a transfer
-// starts from: below key_epoch for a transfer, zero with key epoch zero. No signature or
-// hash covers it, and the core AccountManifest does not contain it. The signer checks it
-// against the certificate it itself holds for that key epoch and treats it as evidence of
-// nothing. The attempt deadline is capped by the account manifest's own expiry.
+// Unsigned fields: attempt_id (the session number), starts_at_unix_ms,
+// attempt_deadline_unix_ms, base_key_epoch and spent_epoch_proofs belong to this run and to
+// no state; no signature or hash of the manifest covers them. key_epoch is a routing
+// projection of the manifest's own key epoch; a node refuses a frame whose key_epoch differs
+// from the manifest's.
 //
-// A transfer manifest keeps the account id, the address format and the protocol block of
-// the account's certificate at the base key epoch. A signer that holds that certificate
-// refuses a manifest that changes any of them, before it stores or decrypts anything.
+// A change of access keeps the account id, the address format and the suite of the
+// certificate at base_key_epoch; a node that holds that certificate refuses a manifest that
+// changes any of them before it stores anything.
 //
-// A signer admits a transfer manifest only at a key epoch above its floor and at most 16
-// above it. The floor is the greater of the key epoch of the certificate the transfer
-// starts from and the greatest key epoch at which the signer itself signed a certificate
-// acceptance of the account. spent_epoch_proofs let a signer that did not sign at the key
-// epochs the other holders signed at admit the next one: see that field. A signer that
-// refuses a transfer manifest for its key epoch and has itself signed a certificate
-// acceptance of the account also sends that stored acceptance again in
-// SignerFrame.certificate_acceptance. A Hub keeps a verified acceptance it was sent even
-// when it matches no certificate it is collecting acceptances for, and does not treat it as
-// a fault.
+// A node admits a change at a key epoch above its floor and at most 16 above it. The floor is
+// the greater of base_key_epoch and the greatest key epoch for which the node itself signed a
+// certificate acceptance of the account; spent_epoch_proofs may raise it for one judgement
+// (see that field).
 type AccountManifest struct {
 	state                            protoimpl.MessageState    `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                    `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -475,27 +467,26 @@ func (x *AccountManifest) ClearBaseKeyEpoch() {
 type AccountManifest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	AccountId             []byte
-	AttemptId             []byte
-	StartsAtUnixMs        *int64
-	ManifestCanonical     []byte
-	KeyEpoch              *uint64
+	AccountId         []byte
+	AttemptId         []byte
+	StartsAtUnixMs    *int64
+	ManifestCanonical []byte
+	KeyEpoch          *uint64
+	// Capped by the account manifest's own expiry.
 	AttemptDeadlineUnixMs *int64
-	BaseKeyEpoch          *uint64
-	// Proofs that key epochs of the account were spent. Each entry is an exact signed
-	// canonical core CertificateAcceptance of this account by a holder of the vault version
-	// the manifest names; the Hub attaches at most one per holder. No signature or hash of
-	// the manifest covers the field. The signer verifies every proof itself, under the
-	// identity key its own record of that vault version gives the proof's signer, and
-	// requires each to name the manifest's account and no two to have one signer. It refuses
-	// a frame with a proof that fails any of this and stores nothing.
-	//
-	// From valid proofs the signer raises its floor for this one judgement, in two ways: to
-	// the greatest proof key epoch that is above the floor and at most 4294967296 above it;
-	// and, without that limit, to the greatest key epoch v such that the signers of the
-	// proofs at or above v are a set the vault version's access rule authorises to sign. It
-	// stores nothing from a proof and judges the proofs again on every frame. A proof that
-	// raises nothing is not an error.
+	// The key epoch of the account's active state the change starts from. Zero with key epoch
+	// zero. The node checks it against the certificate it holds for that key epoch and treats
+	// it as evidence of nothing.
+	BaseKeyEpoch *uint64
+	// Proofs that key epochs of the account were spent: exact signed canonical core
+	// CertificateAcceptance artifacts of this account by holders of the vault version the
+	// manifest names, at most one per holder. The node verifies each under the identity key its
+	// own record of that version gives the proof's signer and refuses the frame, storing
+	// nothing, if any proof fails or two have one signer. From valid proofs it raises its floor
+	// for this one judgement: to the greatest proof key epoch above the floor and at most
+	// 4294967296 above it; and, without that limit, to the greatest key epoch v such that the
+	// signers of the proofs at or above v are a set the version's access rule authorizes. It
+	// stores nothing from a proof. A proof that raises nothing is not an error.
 	SpentEpochProofs []*CertificateAcceptance
 }
 
@@ -535,128 +526,11 @@ func (b0 AccountManifest_builder) Build() *AccountManifest {
 	return m0
 }
 
-// DKGAttestation carries an exact signed canonical core DKGAttestation artifact.
-//
-// Deprecated: signers send key_attestation instead, and a Hub answers a dkg_attestation
-// frame as unsupported. The message and its field number stay until a later release
-// reserves them.
-//
-// Deprecated: Marked as deprecated in vks/relay/v1/control.proto.
-type DKGAttestation struct {
-	state                        protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
-	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
-	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
-	XXX_presence                 [1]uint32
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
-}
-
-func (x *DKGAttestation) Reset() {
-	*x = DKGAttestation{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DKGAttestation) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DKGAttestation) ProtoMessage() {}
-
-func (x *DKGAttestation) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *DKGAttestation) GetCanonical() []byte {
-	if x != nil {
-		return x.xxx_hidden_Canonical
-	}
-	return nil
-}
-
-func (x *DKGAttestation) GetIdentitySignature() []byte {
-	if x != nil {
-		return x.xxx_hidden_IdentitySignature
-	}
-	return nil
-}
-
-func (x *DKGAttestation) SetCanonical(v []byte) {
-	if v == nil {
-		v = []byte{}
-	}
-	x.xxx_hidden_Canonical = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
-}
-
-func (x *DKGAttestation) SetIdentitySignature(v []byte) {
-	if v == nil {
-		v = []byte{}
-	}
-	x.xxx_hidden_IdentitySignature = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
-}
-
-func (x *DKGAttestation) HasCanonical() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
-}
-
-func (x *DKGAttestation) HasIdentitySignature() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
-}
-
-func (x *DKGAttestation) ClearCanonical() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
-	x.xxx_hidden_Canonical = nil
-}
-
-func (x *DKGAttestation) ClearIdentitySignature() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
-	x.xxx_hidden_IdentitySignature = nil
-}
-
-// Deprecated: Marked as deprecated in vks/relay/v1/control.proto.
-type DKGAttestation_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Canonical         []byte
-	IdentitySignature []byte
-}
-
-func (b0 DKGAttestation_builder) Build() *DKGAttestation {
-	m0 := &DKGAttestation{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.Canonical != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
-		x.xxx_hidden_Canonical = b.Canonical
-	}
-	if b.IdentitySignature != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
-		x.xxx_hidden_IdentitySignature = b.IdentitySignature
-	}
-	return m0
-}
-
-// ActivationRequest carries an exact canonical core ActivationChallenge and identifies the
-// Hub-minted activation attempt and minimal quorum asked to perform the self-test. The
-// attempt deadline is the attempt's own; it never extends the account manifest's expiry.
+// ActivationRequest carries an exact canonical core ActivationChallenge and asks one minimal
+// quorum to sign it, as the self-test of a key generation or of a change of access.
+// quorum_signer_ids is strictly ascending by byte order, and a node refuses any other list; the
+// signer with the smallest id is the result party. The attempt deadline is the self-test's own
+// and is never extended by a participant.
 type ActivationRequest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_ChallengeCanonical    []byte                 `protobuf:"bytes,1,opt,name=challenge_canonical,json=challengeCanonical"`
@@ -671,7 +545,7 @@ type ActivationRequest struct {
 
 func (x *ActivationRequest) Reset() {
 	*x = ActivationRequest{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[4]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -683,7 +557,7 @@ func (x *ActivationRequest) String() string {
 func (*ActivationRequest) ProtoMessage() {}
 
 func (x *ActivationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[4]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +687,8 @@ func (b0 ActivationRequest_builder) Build() *ActivationRequest {
 }
 
 // ActivationAttestation carries an exact signed canonical core ActivationAttestation. Only
-// the designated result party sets quorum_signature; absence otherwise is expected.
+// the result party sets quorum_signature: the quorum's signature over the challenge, at most
+// 256 bytes, which the hub verifies under the account's public key.
 type ActivationAttestation struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -827,7 +702,7 @@ type ActivationAttestation struct {
 
 func (x *ActivationAttestation) Reset() {
 	*x = ActivationAttestation{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[5]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -839,7 +714,7 @@ func (x *ActivationAttestation) String() string {
 func (*ActivationAttestation) ProtoMessage() {}
 
 func (x *ActivationAttestation) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[5]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -958,7 +833,10 @@ func (b0 ActivationAttestation_builder) Build() *ActivationAttestation {
 	return m0
 }
 
-// CertificateAcceptance carries an exact signed canonical core CertificateAcceptance.
+// CertificateAcceptance carries an exact signed canonical core CertificateAcceptance. Its
+// canonical encoding has fixed widths and is exactly 206 bytes: a one-byte field count and
+// seven fields, each with a one-byte length (version 8, signer id 16, account id 16, manifest
+// hash 71, key epoch 8, certificate hash 71, time 8).
 type CertificateAcceptance struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -971,7 +849,7 @@ type CertificateAcceptance struct {
 
 func (x *CertificateAcceptance) Reset() {
 	*x = CertificateAcceptance{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[6]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -983,7 +861,7 @@ func (x *CertificateAcceptance) String() string {
 func (*CertificateAcceptance) ProtoMessage() {}
 
 func (x *CertificateAcceptance) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[6]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1084,7 +962,7 @@ type AccountCertificate struct {
 
 func (x *AccountCertificate) Reset() {
 	*x = AccountCertificate{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[7]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1096,7 +974,7 @@ func (x *AccountCertificate) String() string {
 func (*AccountCertificate) ProtoMessage() {}
 
 func (x *AccountCertificate) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[7]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1166,15 +1044,15 @@ func (b0 AccountCertificate_builder) Build() *AccountCertificate {
 	return m0
 }
 
-// AccountClosed is the hub's own statement that a non-active account is over: failed,
-// expired or aborted. Idempotent, derived from committed state, re-announced on connect and
-// on every reconciliation tick. A signer retires a provisioning account on it and refuses it
-// for an active one. It does not end a transfer of an active account: CeremonyAbort does.
+// AccountClosed is the hub's statement that an account that never became active is over:
+// failed, expired or aborted. Idempotent, derived from committed state and repeated on
+// connect and on every reconciliation tick. A node retires a provisioning account on it,
+// answers a repeat for an account it already retired with silence, and refuses it for an
+// active account. It does not end a session of an active account: CeremonyAbort does.
 type AccountClosed struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
 	xxx_hidden_AccountManifestHash []byte                 `protobuf:"bytes,2,opt,name=account_manifest_hash,json=accountManifestHash"`
-	xxx_hidden_Reason              *string                `protobuf:"bytes,3,opt,name=reason"`
 	XXX_raceDetectHookData         protoimpl.RaceDetectHookData
 	XXX_presence                   [1]uint32
 	unknownFields                  protoimpl.UnknownFields
@@ -1183,7 +1061,7 @@ type AccountClosed struct {
 
 func (x *AccountClosed) Reset() {
 	*x = AccountClosed{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[8]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1073,7 @@ func (x *AccountClosed) String() string {
 func (*AccountClosed) ProtoMessage() {}
 
 func (x *AccountClosed) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[8]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1220,22 +1098,12 @@ func (x *AccountClosed) GetAccountManifestHash() []byte {
 	return nil
 }
 
-func (x *AccountClosed) GetReason() string {
-	if x != nil {
-		if x.xxx_hidden_Reason != nil {
-			return *x.xxx_hidden_Reason
-		}
-		return ""
-	}
-	return ""
-}
-
 func (x *AccountClosed) SetAccountId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_AccountId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
 }
 
 func (x *AccountClosed) SetAccountManifestHash(v []byte) {
@@ -1243,12 +1111,7 @@ func (x *AccountClosed) SetAccountManifestHash(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_AccountManifestHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
-}
-
-func (x *AccountClosed) SetReason(v string) {
-	x.xxx_hidden_Reason = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
 }
 
 func (x *AccountClosed) HasAccountId() bool {
@@ -1265,13 +1128,6 @@ func (x *AccountClosed) HasAccountManifestHash() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
 }
 
-func (x *AccountClosed) HasReason() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
-}
-
 func (x *AccountClosed) ClearAccountId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_AccountId = nil
@@ -1282,21 +1138,12 @@ func (x *AccountClosed) ClearAccountManifestHash() {
 	x.xxx_hidden_AccountManifestHash = nil
 }
 
-func (x *AccountClosed) ClearReason() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
-	x.xxx_hidden_Reason = nil
-}
-
 type AccountClosed_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	AccountId []byte
-	// The manifest hash as the artifacts spell it -- the ASCII of
-	// "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
-	// own convention for the field of this name.
+	// ASCII "sha256:<lowercase hex>", as in RelayEnvelope.
 	AccountManifestHash []byte
-	// The hub's failure_code, or "expired" / "aborted" for the state-named causes.
-	Reason *string
 }
 
 func (b0 AccountClosed_builder) Build() *AccountClosed {
@@ -1304,28 +1151,21 @@ func (b0 AccountClosed_builder) Build() *AccountClosed {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.AccountId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
 		x.xxx_hidden_AccountId = b.AccountId
 	}
 	if b.AccountManifestHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
 		x.xxx_hidden_AccountManifestHash = b.AccountManifestHash
-	}
-	if b.Reason != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
-		x.xxx_hidden_Reason = b.Reason
 	}
 	return m0
 }
 
-// CeremonyAbort is the hub's own statement that one ceremony attempt is over -- expired,
-// replaced by a re-mint, or closed by a reported failure. A transfer attempt is closed the
-// same way, and its abort carries the hash of that attempt's own account manifest, not of
-// the manifest the account was created with. Idempotent, derived from committed state,
-// re-announced while the closed attempt's own deadline has not passed and silent
-// afterwards, because a signer closes the run on that same deadline itself.
-// It carries no reason: the hub states the fact, and the signer records its own terminal
-// reason for the run it stops.
+// CeremonyAbort is the hub's statement that one session is over: expired, replaced by a new
+// run or closed by a reported failure. For a change of access, account_manifest_hash is the
+// hash of that session's own account manifest. Idempotent, derived from committed state,
+// repeated until the session's own deadline and silent afterwards. It carries no reason: the
+// node records its own.
 type CeremonyAbort struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AttemptId           []byte                 `protobuf:"bytes,1,opt,name=attempt_id,json=attemptId"`
@@ -1339,7 +1179,7 @@ type CeremonyAbort struct {
 
 func (x *CeremonyAbort) Reset() {
 	*x = CeremonyAbort{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[9]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1351,7 +1191,7 @@ func (x *CeremonyAbort) String() string {
 func (*CeremonyAbort) ProtoMessage() {}
 
 func (x *CeremonyAbort) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[9]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,11 +1286,8 @@ func (x *CeremonyAbort) ClearAccountManifestHash() {
 type CeremonyAbort_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	AttemptId []byte
-	AccountId []byte
-	// The manifest hash as the artifacts spell it -- the ASCII of
-	// "sha256:<lowercase hex>", not the raw digest -- which is RelayEnvelope's
-	// own convention for the field of this name.
+	AttemptId           []byte
+	AccountId           []byte
 	AccountManifestHash []byte
 }
 
@@ -1473,8 +1310,8 @@ func (b0 CeremonyAbort_builder) Build() *CeremonyAbort {
 	return m0
 }
 
-// TransactionDecisionRequest asks the manager path for a decision before any signing
-// attempt exists. The intent artifact owns account, account-manifest, and key-epoch bindings.
+// TransactionDecisionRequest asks the node's managers for a decision on an intent before any
+// signing attempt exists. The intent owns the account, account manifest and key epoch.
 type TransactionDecisionRequest struct {
 	state                      protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_IntentCanonical []byte                 `protobuf:"bytes,1,opt,name=intent_canonical,json=intentCanonical"`
@@ -1486,7 +1323,7 @@ type TransactionDecisionRequest struct {
 
 func (x *TransactionDecisionRequest) Reset() {
 	*x = TransactionDecisionRequest{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[10]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1498,7 +1335,7 @@ func (x *TransactionDecisionRequest) String() string {
 func (*TransactionDecisionRequest) ProtoMessage() {}
 
 func (x *TransactionDecisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[10]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1553,7 +1390,7 @@ func (b0 TransactionDecisionRequest_builder) Build() *TransactionDecisionRequest
 	return m0
 }
 
-// TransactionApproval carries the exact signed manager approval or rejection artifact.
+// TransactionApproval carries the exact signed manager approval or rejection.
 type TransactionApproval struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
@@ -1566,7 +1403,7 @@ type TransactionApproval struct {
 
 func (x *TransactionApproval) Reset() {
 	*x = TransactionApproval{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[11]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1578,7 +1415,7 @@ func (x *TransactionApproval) String() string {
 func (*TransactionApproval) ProtoMessage() {}
 
 func (x *TransactionApproval) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[11]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1665,8 +1502,9 @@ func (b0 TransactionApproval_builder) Build() *TransactionApproval {
 	return m0
 }
 
-// SigningAttemptRequest announces the fresh Hub-minted signing attempt after approvals.
-// The intent remains exact canonical bytes; the attempt deadline never extends its expiry.
+// SigningAttemptRequest announces a hub-minted signing attempt after approvals.
+// quorum_signer_ids is strictly ascending by byte order, and a node refuses any other list. The
+// attempt deadline never extends the intent's expiry.
 type SigningAttemptRequest struct {
 	state                            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_IntentCanonical       []byte                 `protobuf:"bytes,1,opt,name=intent_canonical,json=intentCanonical"`
@@ -1681,7 +1519,7 @@ type SigningAttemptRequest struct {
 
 func (x *SigningAttemptRequest) Reset() {
 	*x = SigningAttemptRequest{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[12]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1693,7 +1531,7 @@ func (x *SigningAttemptRequest) String() string {
 func (*SigningAttemptRequest) ProtoMessage() {}
 
 func (x *SigningAttemptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[12]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1822,10 +1660,10 @@ func (b0 SigningAttemptRequest_builder) Build() *SigningAttemptRequest {
 	return m0
 }
 
-// TransactionResult carries the exact immutable canonical core TransactionResult artifact.
+// TransactionResult carries the exact immutable canonical core TransactionResult.
 type TransactionResult struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Canonical   []byte                 `protobuf:"bytes,4,opt,name=canonical"`
+	xxx_hidden_Canonical   []byte                 `protobuf:"bytes,1,opt,name=canonical"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -1834,7 +1672,7 @@ type TransactionResult struct {
 
 func (x *TransactionResult) Reset() {
 	*x = TransactionResult{}
-	mi := &file_vks_relay_v1_control_proto_msgTypes[13]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1846,7 +1684,7 @@ func (x *TransactionResult) String() string {
 func (*TransactionResult) ProtoMessage() {}
 
 func (x *TransactionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_vks_relay_v1_control_proto_msgTypes[13]
+	mi := &file_vks_relay_v1_control_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1913,7 +1751,7 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\x14acceptance_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x13acceptanceCanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x92\x06\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x90\x06\n" +
 	"\x0fAccountManifest\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
@@ -1927,44 +1765,37 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\tkey_epoch\x18\x05 \x01(\x04R\bkeyEpoch\x127\n" +
 	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03R\x15attemptDeadlineUnixMs\x12$\n" +
 	"\x0ebase_key_epoch\x18\a \x01(\x04R\fbaseKeyEpoch\x12[\n" +
-	"\x12spent_epoch_proofs\x18\b \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\x10spentEpochProofs:\xe7\x02\xbaH\xe3\x02\x1a\xc5\x01\n" +
-	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch\x1a\x98\x01\n" +
-	"$spent_epoch_proofs_only_for_transfer\x124spent_epoch_proofs must be empty when key_epoch is 0\x1a:this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0X\x02\"{\n" +
-	"\x0eDKGAttestation\x12(\n" +
-	"\tcanonical\x18\x01 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
-	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature:\x02\x18\x01X\x02\"\xf4\x01\n" +
+	"\x12spent_epoch_proofs\x18\b \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\x10spentEpochProofs:\xe5\x02\xbaH\xe1\x02\x1a\xc5\x01\n" +
+	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch\x1a\x96\x01\n" +
+	"\"spent_epoch_proofs_only_for_change\x124spent_epoch_proofs must be empty when key_epoch is 0\x1a:this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0X\x02\"\xf6\x01\n" +
 	"\x11ActivationRequest\x12;\n" +
 	"\x13challenge_canonical\x18\x01 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x12challengeCanonical\x12<\n" +
-	"\x11quorum_signer_ids\x18\x02 \x03(\fB\x10\xbaH\r\x92\x01\n" +
-	"\b\x01\x10\x05\"\x04z\x02h\x10R\x0fquorumSignerIds\x12)\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x12challengeCanonical\x12>\n" +
+	"\x11quorum_signer_ids\x18\x02 \x03(\fB\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x05\x18\x01\"\x04z\x02h\x10R\x0fquorumSignerIds\x12)\n" +
 	"\n" +
 	"attempt_id\x18\x03 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\tattemptId\x127\n" +
-	"\x18attempt_deadline_unix_ms\x18\x04 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"\xa9\x01\n" +
+	"\x18attempt_deadline_unix_ms\x18\x04 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"\xb3\x01\n" +
 	"\x15ActivationAttestation\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x12)\n" +
-	"\x10quorum_signature\x18\x03 \x01(\fR\x0fquorumSignatureX\x02\"~\n" +
-	"\x15CertificateAcceptance\x12(\n" +
-	"\tcanonical\x18\x01 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature\x123\n" +
+	"\x10quorum_signature\x18\x03 \x01(\fB\b\xbaH\x05z\x03\x18\x80\x02R\x0fquorumSignatureX\x02\"\x81\x01\n" +
+	"\x15CertificateAcceptance\x12+\n" +
+	"\tcanonical\x18\x01 \x01(\fB\r\xbaH\n" +
+	"\xc8\x01\x01z\x05\x10\x01\x18\xce\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xa8\x01\n" +
 	"\x12AccountCertificate\x12?\n" +
 	"\x15certificate_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x14certificateCanonical\x12O\n" +
-	"\vacceptances\x18\x02 \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\vacceptancesX\x02\"\xab\x01\n" +
+	"\vacceptances\x18\x02 \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\vacceptancesX\x02\"\x93\x01\n" +
 	"\rAccountClosed\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12U\n" +
-	"\x15account_manifest_hash\x18\x02 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\x13accountManifestHash\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reasonX\x02\"\xbe\x01\n" +
+	"\x15account_manifest_hash\x18\x02 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\x13accountManifestHashX\x02\"\xbe\x01\n" +
 	"\rCeremonyAbort\x12)\n" +
 	"\n" +
 	"attempt_id\x18\x01 \x01(\fB\n" +
@@ -1980,41 +1811,39 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xf2\x01\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\xf4\x01\n" +
 	"\x15SigningAttemptRequest\x125\n" +
 	"\x10intent_canonical\x18\x01 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x0fintentCanonical\x12<\n" +
-	"\x11quorum_signer_ids\x18\x02 \x03(\fB\x10\xbaH\r\x92\x01\n" +
-	"\b\x01\x10\x05\"\x04z\x02h\x10R\x0fquorumSignerIds\x12)\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x0fintentCanonical\x12>\n" +
+	"\x11quorum_signer_ids\x18\x02 \x03(\fB\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x05\x18\x01\"\x04z\x02h\x10R\x0fquorumSignerIds\x12)\n" +
 	"\n" +
 	"attempt_id\x18\x03 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02h\x10R\tattemptId\x127\n" +
-	"\x18attempt_deadline_unix_ms\x18\x04 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"E\n" +
+	"\x18attempt_deadline_unix_ms\x18\x04 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"?\n" +
 	"\x11TransactionResult\x12(\n" +
-	"\tcanonical\x18\x04 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonicalJ\x04\b\x01\x10\x04X\x02B\xa7\x01\n" +
+	"\tcanonical\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonicalX\x02B\xa7\x01\n" +
 	"\x10com.vks.relay.v1B\fControlProtoZ2github.com/vilna-io/vks-proto/vks/relay/v1;relayv1\xa2\x02\x03VRX\xaa\x02\fVks.Relay.V1\xca\x02\fVks\\Relay\\V1\xe2\x02\x18Vks\\Relay\\V1\\GPBMetadata\xea\x02\x0eVks::Relay::V1\x92\x03\x00b\beditionsp\xe9\a"
 
-var file_vks_relay_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_vks_relay_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_vks_relay_v1_control_proto_goTypes = []any{
 	(*VaultInvitation)(nil),            // 0: vks.relay.v1.VaultInvitation
 	(*VaultAcceptance)(nil),            // 1: vks.relay.v1.VaultAcceptance
 	(*AccountManifest)(nil),            // 2: vks.relay.v1.AccountManifest
-	(*DKGAttestation)(nil),             // 3: vks.relay.v1.DKGAttestation
-	(*ActivationRequest)(nil),          // 4: vks.relay.v1.ActivationRequest
-	(*ActivationAttestation)(nil),      // 5: vks.relay.v1.ActivationAttestation
-	(*CertificateAcceptance)(nil),      // 6: vks.relay.v1.CertificateAcceptance
-	(*AccountCertificate)(nil),         // 7: vks.relay.v1.AccountCertificate
-	(*AccountClosed)(nil),              // 8: vks.relay.v1.AccountClosed
-	(*CeremonyAbort)(nil),              // 9: vks.relay.v1.CeremonyAbort
-	(*TransactionDecisionRequest)(nil), // 10: vks.relay.v1.TransactionDecisionRequest
-	(*TransactionApproval)(nil),        // 11: vks.relay.v1.TransactionApproval
-	(*SigningAttemptRequest)(nil),      // 12: vks.relay.v1.SigningAttemptRequest
-	(*TransactionResult)(nil),          // 13: vks.relay.v1.TransactionResult
+	(*ActivationRequest)(nil),          // 3: vks.relay.v1.ActivationRequest
+	(*ActivationAttestation)(nil),      // 4: vks.relay.v1.ActivationAttestation
+	(*CertificateAcceptance)(nil),      // 5: vks.relay.v1.CertificateAcceptance
+	(*AccountCertificate)(nil),         // 6: vks.relay.v1.AccountCertificate
+	(*AccountClosed)(nil),              // 7: vks.relay.v1.AccountClosed
+	(*CeremonyAbort)(nil),              // 8: vks.relay.v1.CeremonyAbort
+	(*TransactionDecisionRequest)(nil), // 9: vks.relay.v1.TransactionDecisionRequest
+	(*TransactionApproval)(nil),        // 10: vks.relay.v1.TransactionApproval
+	(*SigningAttemptRequest)(nil),      // 11: vks.relay.v1.SigningAttemptRequest
+	(*TransactionResult)(nil),          // 12: vks.relay.v1.TransactionResult
 }
 var file_vks_relay_v1_control_proto_depIdxs = []int32{
-	6, // 0: vks.relay.v1.AccountManifest.spent_epoch_proofs:type_name -> vks.relay.v1.CertificateAcceptance
-	6, // 1: vks.relay.v1.AccountCertificate.acceptances:type_name -> vks.relay.v1.CertificateAcceptance
+	5, // 0: vks.relay.v1.AccountManifest.spent_epoch_proofs:type_name -> vks.relay.v1.CertificateAcceptance
+	5, // 1: vks.relay.v1.AccountCertificate.acceptances:type_name -> vks.relay.v1.CertificateAcceptance
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
@@ -2033,7 +1862,7 @@ func file_vks_relay_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vks_relay_v1_control_proto_rawDesc), len(file_vks_relay_v1_control_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
