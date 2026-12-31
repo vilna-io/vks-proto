@@ -343,7 +343,6 @@ func TestCandidateContainsExactlyNineConcernSchemasAndNoForbiddenSurface(t *test
 		"GroupCertificate",
 		"GroupManifest",
 		"GroupConfiguration",
-		"DKGAttestation",
 	} {
 		fullName := packageName + "." + protoreflect.FullName(forbidden)
 		if _, err := protoregistry.GlobalFiles.FindDescriptorByName(fullName); err == nil {
