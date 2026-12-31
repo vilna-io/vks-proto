@@ -34,19 +34,33 @@ export message VaultAcceptance {
 // vault hash inside it itself.
 //
 // Unsigned fields: attempt_id (the session number), starts_at_unix_ms,
-// attempt_deadline_unix_ms, base_key_epoch and spent_epoch_proofs belong to this run and to
-// no state; no signature or hash of the manifest covers them. key_epoch is a routing
-// projection of the manifest's own key epoch; a node refuses a frame whose key_epoch differs
-// from the manifest's.
+// attempt_deadline_unix_ms, base_key_epoch, spent_epoch_proofs and quorum_signer_ids belong
+// to this run and to no state; no signature or hash of the manifest covers them. key_epoch
+// is a routing projection of the manifest's own key epoch; a node refuses a frame whose
+// key_epoch differs from the manifest's.
 //
 // A change of access keeps the account id, the address format and the suite of the
 // certificate at base_key_epoch; a node that holds that certificate refuses a manifest that
-// changes any of them before it stores anything.
+// changes any of them before it stores anything. The node takes the signing library's inputs
+// from its own verified records, never from this frame: the old access structure from the
+// vault version of the certificate at base_key_epoch; the new access structure from its own
+// current final version of the vault; the job roster and the party names, PartyName(holder),
+// of the new version's holders, together with T; and, for a holder of the active state, its
+// own key share of that state. The library accepts no expected public key: a holder new to the
+// account compares the public key of its new share with the public key of the certificate at
+// base_key_epoch before it signs a key attestation. The node takes part only if the manifest
+// names its current final version, it holds a seat in it, the account belongs to the vault,
+// and quorum_signer_ids is a set of holders of the account's active state that keep a seat in
+// the new version and satisfy the old access rule.
 //
 // A node admits a change at a key epoch above its floor and at most 16 above it. The floor is
 // the greater of base_key_epoch and the greatest key epoch for which the node itself signed a
 // certificate acceptance of the account; spent_epoch_proofs may raise it for one judgement
-// (see that field).
+// (see that field). A node keeps one live change run per account. Above key epoch zero, while
+// the node has signed no certificate acceptance at a key epoch, a new run at that key epoch
+// may carry the same manifest or a new one; either way it has a new attempt_id, the node
+// erases the pending share of any earlier run at that key epoch, and T may differ. Once the
+// node has accepted a certificate at key epoch k, every new run is above k.
 export message AccountManifest {
   option (buf.validate.message).cel = {
     id: "base_key_epoch_below_key_epoch"
@@ -58,11 +72,19 @@ export message AccountManifest {
     message: "spent_epoch_proofs must be empty when key_epoch is 0"
     expression: "this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0"
   };
+  option (buf.validate.message).cel = {
+    id: "quorum_signer_ids_only_for_change"
+    message: "quorum_signer_ids must be empty when key_epoch is 0 and not empty otherwise"
+    expression: "this.key_epoch == 0u ? size(this.quorum_signer_ids) == 0 : size(this.quorum_signer_ids) > 0"
+  };
 
   bytes account_id = 1 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
   }];
+  // The session number. A run whose session failed is never continued: a new run gets a new
+  // attempt_id and starts again from the shares of the account's active state. A node refuses
+  // an attempt_id it already holds a run of, ended or not.
   bytes attempt_id = 2 [(buf.validate.field) = {
     required: true
     bytes: {len: 16}
@@ -90,6 +112,19 @@ export message AccountManifest {
   // stores nothing from a proof. A proof that raises nothing is not an error.
   repeated CertificateAcceptance spent_epoch_proofs = 8 [(buf.validate.field) = {
     repeated: {max_items: 5}
+  }];
+  // The set T of a change of access: the signer ids of the holders of the account's active
+  // state that run the change, in strictly ascending byte order. The node refuses a list that
+  // is not strictly ascending, and it never derives or changes T itself. Empty with key epoch
+  // zero.
+  repeated bytes quorum_signer_ids = 9 [(buf.validate.field) = {
+    repeated: {
+      max_items: 5
+      unique: true
+      items: {
+        bytes: {len: 16}
+      }
+    }
   }];
 }
 
@@ -153,8 +188,10 @@ export message CertificateAcceptance {
   }];
 }
 
-// AccountCertificate carries the exact self-verifying certificate artifact. Acceptances
-// are absent for draft verification and complete for final activation.
+// AccountCertificate carries an exact canonical core AccountCertificate. Without
+// acceptances it is a draft the holders verify and accept; with every holder's acceptance it
+// is final. A holder of an account's new state receives the final certificate of the active
+// state before the manifest of a change.
 export message AccountCertificate {
   bytes certificate_canonical = 1 [(buf.validate.field) = {
     required: true
@@ -169,7 +206,8 @@ export message AccountCertificate {
 // failed, expired or aborted. Idempotent, derived from committed state and repeated on
 // connect and on every reconciliation tick. A node retires a provisioning account on it,
 // answers a repeat for an account it already retired with silence, and refuses it for an
-// active account. It does not end a session of an active account: CeremonyAbort does.
+// active account (SignerAnswer, REFUSAL_REASON_CHECK_FAILED). It does not end a session of
+// an active account: CeremonyAbort does.
 export message AccountClosed {
   bytes account_id = 1 [(buf.validate.field) = {
     required: true

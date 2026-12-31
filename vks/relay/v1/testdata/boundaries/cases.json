@@ -734,5 +734,61 @@
     "valid": false,
     "field": "stored.canonical",
     "rule": "bytes.max_len"
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.key_generation_with_one",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.key_generation_with_one.textproto",
+    "valid": false,
+    "field": "",
+    "rule": "quorum_signer_ids_only_for_change"
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.change_with_none",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.change_with_none.textproto",
+    "valid": false,
+    "field": "",
+    "rule": "quorum_signer_ids_only_for_change"
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.change_with_two",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.change_with_two.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.items_5",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.items_5.textproto",
+    "valid": true,
+    "field": "quorum_signer_ids",
+    "rule": ""
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.items_6",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.items_6.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.max_items"
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.duplicate",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.duplicate.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids",
+    "rule": "repeated.unique"
+  },
+  {
+    "name": "AccountManifest.quorum_signer_ids.bytes_15",
+    "message": "AccountManifest",
+    "file": "AccountManifest.quorum_signer_ids.bytes_15.textproto",
+    "valid": false,
+    "field": "quorum_signer_ids[1]",
+    "rule": "bytes.len"
   }
 ]

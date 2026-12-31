@@ -184,6 +184,7 @@ func TestControlMessagesAreOperationSpecificArtifactCarriers(t *testing.T) {
 			6: {"attempt_deadline_unix_ms", protoreflect.Int64Kind, false},
 			7: {"base_key_epoch", protoreflect.Uint64Kind, false},
 			8: {"spent_epoch_proofs", protoreflect.MessageKind, true},
+			9: {"quorum_signer_ids", protoreflect.BytesKind, true},
 		},
 		"ActivationRequest": {
 			1: {"challenge_canonical", protoreflect.BytesKind, false},

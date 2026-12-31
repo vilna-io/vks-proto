@@ -23,9 +23,16 @@ const (
 
 // RelayEnvelope carries the exact signed and encrypted canonical core envelope bytes plus
 // routing projections that the untrusted Hub validates against header_canonical before
-// durable insertion. Key epoch zero is valid. An envelope of an attempt the node has not
-// admitted is dropped and answered with silence; the node stores nothing for it and the hub
-// delivers it again.
+// durable insertion. Key epoch zero is valid.
+//
+// The relay carries the rounds of four session kinds, each named by attempt_id: a key
+// generation and a change of access (both started by AccountManifest), a self-test
+// (ActivationRequest) and a signing attempt (SigningAttemptRequest). A recipient admits an
+// envelope only to the live run of the attempt its header names, with the header's account,
+// account manifest hash and key epoch equal to that run's; an envelope of another attempt,
+// including an earlier run of the same account, is refused before the library sees it. An
+// envelope of an attempt the node has not admitted is dropped and answered with silence; the
+// node stores nothing for it and the hub delivers it again.
 type RelayEnvelope struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_HeaderCanonical     []byte                 `protobuf:"bytes,1,opt,name=header_canonical,json=headerCanonical"`

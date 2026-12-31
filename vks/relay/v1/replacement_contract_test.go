@@ -219,6 +219,9 @@ func TestKeyAttestationCarriesAnExactArtifact(t *testing.T) {
 	}
 }
 
+// validQuorum is a set T of two holders in strictly ascending byte order.
+const validQuorum = ` quorum_signer_ids: "0000000000000001" quorum_signer_ids: "0000000000000002"`
+
 func TestAccountManifestBaseKeyEpochIsBelowKeyEpoch(t *testing.T) {
 	t.Parallel()
 
@@ -230,10 +233,10 @@ func TestAccountManifestBaseKeyEpochIsBelowKeyEpoch(t *testing.T) {
 	}{
 		{` key_epoch: 0 base_key_epoch: 0`, true},
 		{` key_epoch: 0 base_key_epoch: 1`, false},
-		{` key_epoch: 3 base_key_epoch: 2`, true},
-		{` key_epoch: 3 base_key_epoch: 3`, false},
-		{` key_epoch: 3 base_key_epoch: 4`, false},
-		{` key_epoch: 1`, true},
+		{` key_epoch: 3 base_key_epoch: 2` + validQuorum, true},
+		{` key_epoch: 3 base_key_epoch: 3` + validQuorum, false},
+		{` key_epoch: 3 base_key_epoch: 4` + validQuorum, false},
+		{` key_epoch: 1` + validQuorum, true},
 	} {
 		validateText(t, v, "AccountManifest", manifest+tc.epochs, tc.valid)
 	}
@@ -248,7 +251,7 @@ func TestSpentEpochProofsAreBoundedAndOnlyForChange(t *testing.T) {
 	const proof = ` spent_epoch_proofs: {canonical: "opaque" identity_signature: ` + validSig + `}`
 	proofs := func(n int) string { return strings.Repeat(proof, n) }
 	const manifest = `account_id: ` + validID + ` attempt_id: ` + validID + ` manifest_canonical: "opaque"`
-	change := manifest + ` key_epoch: 3 base_key_epoch: 2`
+	change := manifest + ` key_epoch: 3 base_key_epoch: 2` + validQuorum
 	validateText(t, v, "AccountManifest", manifest+` key_epoch: 0`+proofs(1), false)
 	for _, n := range []int{0, 1, 5} {
 		validateText(t, v, "AccountManifest", change+proofs(n), true)

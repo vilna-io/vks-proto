@@ -341,19 +341,33 @@ func (b0 VaultAcceptance_builder) Build() *VaultAcceptance {
 // vault hash inside it itself.
 //
 // Unsigned fields: attempt_id (the session number), starts_at_unix_ms,
-// attempt_deadline_unix_ms, base_key_epoch and spent_epoch_proofs belong to this run and to
-// no state; no signature or hash of the manifest covers them. key_epoch is a routing
-// projection of the manifest's own key epoch; a node refuses a frame whose key_epoch differs
-// from the manifest's.
+// attempt_deadline_unix_ms, base_key_epoch, spent_epoch_proofs and quorum_signer_ids belong
+// to this run and to no state; no signature or hash of the manifest covers them. key_epoch
+// is a routing projection of the manifest's own key epoch; a node refuses a frame whose
+// key_epoch differs from the manifest's.
 //
 // A change of access keeps the account id, the address format and the suite of the
 // certificate at base_key_epoch; a node that holds that certificate refuses a manifest that
-// changes any of them before it stores anything.
+// changes any of them before it stores anything. The node takes the signing library's inputs
+// from its own verified records, never from this frame: the old access structure from the
+// vault version of the certificate at base_key_epoch; the new access structure from its own
+// current final version of the vault; the job roster and the party names, PartyName(holder),
+// of the new version's holders, together with T; and, for a holder of the active state, its
+// own key share of that state. The library accepts no expected public key: a holder new to the
+// account compares the public key of its new share with the public key of the certificate at
+// base_key_epoch before it signs a key attestation. The node takes part only if the manifest
+// names its current final version, it holds a seat in it, the account belongs to the vault,
+// and quorum_signer_ids is a set of holders of the account's active state that keep a seat in
+// the new version and satisfy the old access rule.
 //
 // A node admits a change at a key epoch above its floor and at most 16 above it. The floor is
 // the greater of base_key_epoch and the greatest key epoch for which the node itself signed a
 // certificate acceptance of the account; spent_epoch_proofs may raise it for one judgement
-// (see that field).
+// (see that field). A node keeps one live change run per account. Above key epoch zero, while
+// the node has signed no certificate acceptance at a key epoch, a new run at that key epoch
+// may carry the same manifest or a new one; either way it has a new attempt_id, the node
+// erases the pending share of any earlier run at that key epoch, and T may differ. Once the
+// node has accepted a certificate at key epoch k, every new run is above k.
 type AccountManifest struct {
 	state                            protoimpl.MessageState    `protogen:"opaque.v1"`
 	xxx_hidden_AccountId             []byte                    `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -364,6 +378,7 @@ type AccountManifest struct {
 	xxx_hidden_AttemptDeadlineUnixMs int64                     `protobuf:"varint,6,opt,name=attempt_deadline_unix_ms,json=attemptDeadlineUnixMs"`
 	xxx_hidden_BaseKeyEpoch          uint64                    `protobuf:"varint,7,opt,name=base_key_epoch,json=baseKeyEpoch"`
 	xxx_hidden_SpentEpochProofs      *[]*CertificateAcceptance `protobuf:"bytes,8,rep,name=spent_epoch_proofs,json=spentEpochProofs"`
+	xxx_hidden_QuorumSignerIds       [][]byte                  `protobuf:"bytes,9,rep,name=quorum_signer_ids,json=quorumSignerIds"`
 	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
 	XXX_presence                     [1]uint32
 	unknownFields                    protoimpl.UnknownFields
@@ -453,12 +468,19 @@ func (x *AccountManifest) GetSpentEpochProofs() []*CertificateAcceptance {
 	return nil
 }
 
+func (x *AccountManifest) GetQuorumSignerIds() [][]byte {
+	if x != nil {
+		return x.xxx_hidden_QuorumSignerIds
+	}
+	return nil
+}
+
 func (x *AccountManifest) SetAccountId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_AccountId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 9)
 }
 
 func (x *AccountManifest) SetAttemptId(v []byte) {
@@ -466,12 +488,12 @@ func (x *AccountManifest) SetAttemptId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_AttemptId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 9)
 }
 
 func (x *AccountManifest) SetStartsAtUnixMs(v int64) {
 	x.xxx_hidden_StartsAtUnixMs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 9)
 }
 
 func (x *AccountManifest) SetManifestCanonical(v []byte) {
@@ -479,26 +501,30 @@ func (x *AccountManifest) SetManifestCanonical(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_ManifestCanonical = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 9)
 }
 
 func (x *AccountManifest) SetKeyEpoch(v uint64) {
 	x.xxx_hidden_KeyEpoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
 }
 
 func (x *AccountManifest) SetAttemptDeadlineUnixMs(v int64) {
 	x.xxx_hidden_AttemptDeadlineUnixMs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 9)
 }
 
 func (x *AccountManifest) SetBaseKeyEpoch(v uint64) {
 	x.xxx_hidden_BaseKeyEpoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 9)
 }
 
 func (x *AccountManifest) SetSpentEpochProofs(v []*CertificateAcceptance) {
 	x.xxx_hidden_SpentEpochProofs = &v
+}
+
+func (x *AccountManifest) SetQuorumSignerIds(v [][]byte) {
+	x.xxx_hidden_QuorumSignerIds = v
 }
 
 func (x *AccountManifest) HasAccountId() bool {
@@ -588,7 +614,10 @@ func (x *AccountManifest) ClearBaseKeyEpoch() {
 type AccountManifest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	AccountId         []byte
+	AccountId []byte
+	// The session number. A run whose session failed is never continued: a new run gets a new
+	// attempt_id and starts again from the shares of the account's active state. A node refuses
+	// an attempt_id it already holds a run of, ended or not.
 	AttemptId         []byte
 	StartsAtUnixMs    *int64
 	ManifestCanonical []byte
@@ -609,6 +638,11 @@ type AccountManifest_builder struct {
 	// signers of the proofs at or above v are a set the version's access rule authorizes. It
 	// stores nothing from a proof. A proof that raises nothing is not an error.
 	SpentEpochProofs []*CertificateAcceptance
+	// The set T of a change of access: the signer ids of the holders of the account's active
+	// state that run the change, in strictly ascending byte order. The node refuses a list that
+	// is not strictly ascending, and it never derives or changes T itself. Empty with key epoch
+	// zero.
+	QuorumSignerIds [][]byte
 }
 
 func (b0 AccountManifest_builder) Build() *AccountManifest {
@@ -616,34 +650,35 @@ func (b0 AccountManifest_builder) Build() *AccountManifest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.AccountId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 9)
 		x.xxx_hidden_AccountId = b.AccountId
 	}
 	if b.AttemptId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 9)
 		x.xxx_hidden_AttemptId = b.AttemptId
 	}
 	if b.StartsAtUnixMs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 9)
 		x.xxx_hidden_StartsAtUnixMs = *b.StartsAtUnixMs
 	}
 	if b.ManifestCanonical != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 9)
 		x.xxx_hidden_ManifestCanonical = b.ManifestCanonical
 	}
 	if b.KeyEpoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
 		x.xxx_hidden_KeyEpoch = *b.KeyEpoch
 	}
 	if b.AttemptDeadlineUnixMs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 9)
 		x.xxx_hidden_AttemptDeadlineUnixMs = *b.AttemptDeadlineUnixMs
 	}
 	if b.BaseKeyEpoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 9)
 		x.xxx_hidden_BaseKeyEpoch = *b.BaseKeyEpoch
 	}
 	x.xxx_hidden_SpentEpochProofs = &b.SpentEpochProofs
+	x.xxx_hidden_QuorumSignerIds = b.QuorumSignerIds
 	return m0
 }
 
@@ -1069,8 +1104,10 @@ func (b0 CertificateAcceptance_builder) Build() *CertificateAcceptance {
 	return m0
 }
 
-// AccountCertificate carries the exact self-verifying certificate artifact. Acceptances
-// are absent for draft verification and complete for final activation.
+// AccountCertificate carries an exact canonical core AccountCertificate. Without
+// acceptances it is a draft the holders verify and accept; with every holder's acceptance it
+// is final. A holder of an account's new state receives the final certificate of the active
+// state before the manifest of a change.
 type AccountCertificate struct {
 	state                           protoimpl.MessageState    `protogen:"opaque.v1"`
 	xxx_hidden_CertificateCanonical []byte                    `protobuf:"bytes,1,opt,name=certificate_canonical,json=certificateCanonical"`
@@ -1169,7 +1206,8 @@ func (b0 AccountCertificate_builder) Build() *AccountCertificate {
 // failed, expired or aborted. Idempotent, derived from committed state and repeated on
 // connect and on every reconciliation tick. A node retires a provisioning account on it,
 // answers a repeat for an account it already retired with silence, and refuses it for an
-// active account. It does not end a session of an active account: CeremonyAbort does.
+// active account (SignerAnswer, REFUSAL_REASON_CHECK_FAILED). It does not end a session of
+// an active account: CeremonyAbort does.
 type AccountClosed struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
@@ -3201,7 +3239,7 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\x14acceptance_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x13acceptanceCanonical\x129\n" +
 	"\x12identity_signature\x18\x02 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x90\x06\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignatureX\x02\"\x9e\b\n" +
 	"\x0fAccountManifest\x12)\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\fB\n" +
@@ -3215,9 +3253,12 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\tkey_epoch\x18\x05 \x01(\x04R\bkeyEpoch\x127\n" +
 	"\x18attempt_deadline_unix_ms\x18\x06 \x01(\x03R\x15attemptDeadlineUnixMs\x12$\n" +
 	"\x0ebase_key_epoch\x18\a \x01(\x04R\fbaseKeyEpoch\x12[\n" +
-	"\x12spent_epoch_proofs\x18\b \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\x10spentEpochProofs:\xe5\x02\xbaH\xe1\x02\x1a\xc5\x01\n" +
+	"\x12spent_epoch_proofs\x18\b \x03(\v2#.vks.relay.v1.CertificateAcceptanceB\b\xbaH\x05\x92\x01\x02\x10\x05R\x10spentEpochProofs\x12<\n" +
+	"\x11quorum_signer_ids\x18\t \x03(\fB\x10\xbaH\r\x92\x01\n" +
+	"\x10\x05\x18\x01\"\x04z\x02h\x10R\x0fquorumSignerIds:\xb5\x04\xbaH\xb1\x04\x1a\xc5\x01\n" +
 	"\x1ebase_key_epoch_below_key_epoch\x12Jbase_key_epoch must be 0 when key_epoch is 0 and below key_epoch otherwise\x1aWthis.key_epoch == 0u ? this.base_key_epoch == 0u : this.base_key_epoch < this.key_epoch\x1a\x96\x01\n" +
-	"\"spent_epoch_proofs_only_for_change\x124spent_epoch_proofs must be empty when key_epoch is 0\x1a:this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0X\x02\"\xf6\x01\n" +
+	"\"spent_epoch_proofs_only_for_change\x124spent_epoch_proofs must be empty when key_epoch is 0\x1a:this.key_epoch != 0u || size(this.spent_epoch_proofs) == 0\x1a\xcd\x01\n" +
+	"!quorum_signer_ids_only_for_change\x12Kquorum_signer_ids must be empty when key_epoch is 0 and not empty otherwise\x1a[this.key_epoch == 0u ? size(this.quorum_signer_ids) == 0 : size(this.quorum_signer_ids) > 0X\x02\"\xf6\x01\n" +
 	"\x11ActivationRequest\x12;\n" +
 	"\x13challenge_canonical\x18\x01 \x01(\fB\n" +
 	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\x12challengeCanonical\x12>\n" +
