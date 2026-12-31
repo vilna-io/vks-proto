@@ -1,3 +1,0 @@
-# vks.relay.v1.HeldBackup
-# Structural fixture only: opaque canonical bytes are verified by applications.
-seat: "urn:vks:seat:12345678-1234-1234-1234-123456789abc" backup_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

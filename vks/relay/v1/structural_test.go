@@ -44,8 +44,6 @@ func TestSignerStructuralAdmission(t *testing.T) {
 	v := structuralValidator(t)
 	for _, name := range []string{"VaultInvitation", "RelayEnvelope", "SignerHello", "HubHello", "UpdateRequired",
 		"VaultRevisionNotice", "VaultConflictReport", "VaultLineageRequest", "VaultLineage",
-		"BackupRoundStart", "ShareBackup", "ShareBackups", "BackupInventory", "BackupRoundResult",
-		"ShareRestoreRequest", "ShareRestoreBundle",
 	} {
 		t.Run(name, func(t *testing.T) { validateText(t, v, name, "", false) })
 	}

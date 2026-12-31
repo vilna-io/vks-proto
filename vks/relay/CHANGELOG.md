@@ -49,61 +49,43 @@ previous contract cannot complete a handshake with a peer built from this one.
 - `SignerSupportService.GetSupportPolicy` (`signer_support_service.proto`): a unary
   operation on the same TLS endpoint as `Connect` that returns the hub's support policy
   as opaque bytes with an identity signature. It takes no credentials.
-- `signer_replacement.proto`, the ninth schema file, with the frames for vault revision,
-  share backups and share restore. A signer announces the capabilities
-  `vault.revise.v1`, `account.backup.v1` and `account.restore.v1` when its build handles
-  them; the hub sends each capability's frames only to a signer that announced it. A
-  capability is an advertisement, never an authorization. `key_attestation`, layout-2 first
-  vault versions and layout-2 certificates are not gated by a capability; an invitation to
-  a later vault version belongs to `vault.revise.v1`, and a transfer `AccountManifest` to
-  `account.restore.v1`. See "Signer replacement" in the README for each frame's sender
-  and the receiver's duties.
+- `signer_replacement.proto`, the ninth schema file, with the frames for vault revision
+  and key attestation. A signer announces the capabilities `vault.revise.v1` and
+  `account.restore.v1` when its build handles them; the hub sends each capability's
+  frames only to a signer that announced it. A capability is an advertisement, never an
+  authorization. `key_attestation`, layout-2 first vault versions and layout-2
+  certificates are not gated by a capability; an invitation to a later vault version
+  belongs to `vault.revise.v1`, and a transfer `AccountManifest` to `account.restore.v1`.
+  See "Signer replacement" in the README for each frame's sender and the receiver's
+  duties.
   - Vault revision: `SignedVaultDecision`, `VaultVersion`, `VaultRevisionNotice` with the
     outcomes `accepted_by_all` (2), `rejected` (3), `expired_incomplete` (4),
     `client_stopped` (5) and `proposed` (6), carried by `VaultRevisionAccepted`,
     `VaultRevisionRejected`, `VaultRevisionExpired`, `VaultRevisionStopped` and
-    `VaultRevisionProposed`; `VaultConflictReport`,
-    `VaultLineageRequest`, `VaultLineage` (1 to 64 versions) and `OwnDecisions`. The
-    outcome may be empty, and the reader then acts on nothing. `proposed` carries the
+    `VaultRevisionProposed`; `VaultConflictReport`, `VaultLineageRequest` and
+    `VaultLineage` (1 to 64 versions). The outcome may be empty, and the reader then acts on nothing. `proposed` carries the
     unsigned proposed manifest only to participants the proposal removes, so that the
     signer's operator can record the removal; it is never a decision or evidence of
     finality.
-  - Share backups: `RecoveryKeyAnnouncement`, `BackupInventoryRequest`, `BackupInventory`
-    and `HeldBackup`, `BackupRoundStart`, `ShareBackup` (canonical at most 270,336
-    bytes), `ShareBackups`, `BackupAttestation`, `SignedBackupAttestation` and
-    `BackupRoundResult`. An inventory request names one account, and the inventory
-    lists that account's copies in one message of at most 1,024 entries.
-  - Share restore and key attestation: `KeyAttestation`, `ShareRestoreRequest`,
-    `ShareRestorePart`, `ShareRestoreBundle` and `ShareRestoreAttestation`. A bundle
-    carries 1 to 4 parts, and a part inside a bundle carries no backup (rule
-    `parts_carry_no_backup`). A bundle also carries the 2 to 5 recovery key
-    announcements its backup was encrypted to (`recovery_keys`, 8), so the new holder
-    can verify the backup's ciphertext.
+  - Key attestation: `KeyAttestation`.
   - Rules stated for transfers: a transfer attempt's `CeremonyAbort` carries the hash
     of that attempt's own account manifest; a transfer manifest keeps the account id,
     address format and protocol block of the account's certificate; a signer answers
-    nothing to a certificate, a transfer manifest or a restore request it cannot judge
-    yet, and the hub sends it again.
-  - Every deadline field of these messages is required and greater than 0.
-- `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15),
-  `vault_lineage_request` (16), `recovery_key_announcement` (17), `backup_inventory`
-  (18), `share_backup` (19), `backup_attestation` (20), `share_restore_part` (21) and
-  `share_restore_attestation` (22).
-- `HubFrame` cases `vault_revision_notice` (19), `vault_lineage` (20),
-  `backup_inventory_request` (21), `backup_round_start` (22), `share_backups` (23),
-  `share_restore_request` (24), `share_restore_bundle` (25), `own_decisions` (26) and
-  `backup_round_result` (27).
+    nothing to a certificate or a transfer manifest it cannot judge yet, and the hub
+    sends it again.
+- `SignerFrame` cases `key_attestation` (14), `vault_conflict_report` (15) and
+  `vault_lineage_request` (16).
+- `HubFrame` cases `vault_revision_notice` (19) and `vault_lineage` (20).
 - `AccountManifest.base_key_epoch` (7): the hub's unsigned statement of the certified key
   epoch a transfer starts from. No signature or hash covers it, and the signer treats it
   as evidence of nothing.
-- `AccountManifest.spent_epoch_proofs` (8) and `ShareRestoreRequest.spent_epoch_proofs`
-  (9): at most five signed certificate acceptances of the account by holders of the
-  manifest's vault version, one per holder, which let a signer that did not sign at the
+- `AccountManifest.spent_epoch_proofs` (8): at most five signed certificate acceptances
+  of the account by holders of the manifest's vault version, one per holder, which let a signer that did not sign at the
   key epochs the other holders signed at admit the next transfer. No signature or hash
   of the manifest covers them; the signer verifies each itself, refuses a frame with an
   invalid one, and stores nothing from them. Rule `spent_epoch_proofs_only_for_transfer`:
   the manifest carries none when `key_epoch` is 0. A reader that does not know the
-  fields refuses the key epoch as before. A signer that refuses a transfer manifest for
+  field refuses the key epoch as before. A signer that refuses a transfer manifest for
   its key epoch and has signed a certificate acceptance of the account sends that
   acceptance again in `SignerFrame.certificate_acceptance`; a hub keeps a verified
   acceptance even when it matches no certificate it collects acceptances for, and does
@@ -148,34 +130,10 @@ previous contract cannot complete a handshake with a peer built from this one.
 
 - The README now defines behaviour it left open for the signer replacement frames: a
   signer answers an announced vault version with the latest decision it holds; the hub
-  gives no answer to a lineage request from a signer with no part in the vault;
-  `own_decisions` follows each lineage sent in answer to a request; a conflict report
-  is sent when the conflict is recorded and once in every later session, and names any
-  other version at that depth; a receiver refuses the all-zero identifier itself. No
-  schema change.
-- The README now defines behaviour it left open for share backups: a signer sends its
-  newest `recovery_key_announcement` for a vault once in every session and at once after
-  it issues a key, unless it has recorded its removal from the vault, and the hub never
-  asks for it; a signer answers nothing to a round start, a copy or a round result it
-  refuses, and leaves a refused copy out of its attestation; a signer refuses a round
-  whose key set raises a signer's issue number less than 12 hours after it last accepted
-  a new issue number from that signer; a signer refuses a start once it has attested 8
-  rounds of the account under its current final version that are newer than the newest
-  round it confirmed; the rounds of one account are ordered by `round_id` as bytes, the id is a
-  UUID version 7 identifier, and a signer drops a start for a new round whose id is not
-  version 7, is more than 24 hours ahead of its clock or is not greater than the
-  greatest id it stored for the account; `round_deadline_unix_ms` is the time until
-  which the hub expects an answer, and a signer does not act on it; which seats publish
-  a copy, that every holder attests, that an attestation may list fewer copies than the
-  frame held and that a holder may attest a round after a newer one started; a round is
-  confirmed when every holder attested the same list, holds exactly the copies that list
-  names and may lack a copy of some publishing seat, the hub sends the result for the
-  newest round it confirmed while its version is current and sends none for a round
-  with different lists, and a holder then deletes older
-  copies only of the seats it lists; `own_decisions` carries the signer's announcements
-  the hub stored. The comments of `BackupRoundStart.round_id`,
-  `BackupRoundStart.round_deadline_unix_ms`, `BackupRoundResult` and
-  `OwnDecisions.recovery_keys` say the same. No schema change.
+  gives no answer to a lineage request from a signer with no part in the vault; a
+  conflict report is sent when the conflict is recorded and once in every later session,
+  and names any other version at that depth; a receiver refuses the all-zero identifier
+  itself. No schema change.
 - Documented `key_attestation` (14) and `activation_request` (8) for a transfer attempt:
   the key attestations of the new version's holders, and the self-test of each minimal
   quorum with its result party. No wire change.
