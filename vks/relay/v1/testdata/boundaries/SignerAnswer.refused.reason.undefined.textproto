@@ -1,0 +1,3 @@
+# vks.relay.v1.SignerAnswer
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+attempt: {account_id: "1234567890123456" attempt_id: "1234567890123456"} refused: {reason: 99}

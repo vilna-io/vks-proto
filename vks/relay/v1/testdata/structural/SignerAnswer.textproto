@@ -1,0 +1,3 @@
+# vks.relay.v1.SignerAnswer
+# Structural fixture only: opaque canonical bytes are verified by applications.
+attempt: {account_id: "1234567890123456" attempt_id: "1234567890123456"} not_yet: {reason: NOT_YET_REASON_ACCOUNT_STATE_BEHIND}

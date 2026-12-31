@@ -182,6 +182,15 @@ func (x *SignerFrame) GetVaultLineageRequest() *VaultLineageRequest {
 	return nil
 }
 
+func (x *SignerFrame) GetAnswer() *SignerAnswer {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Payload.(*signerFrame_Answer); ok {
+			return x.Answer
+		}
+	}
+	return nil
+}
+
 func (x *SignerFrame) SetSignerHello(v *SignerHello) {
 	if v == nil {
 		x.xxx_hidden_Payload = nil
@@ -292,6 +301,14 @@ func (x *SignerFrame) SetVaultLineageRequest(v *VaultLineageRequest) {
 		return
 	}
 	x.xxx_hidden_Payload = &signerFrame_VaultLineageRequest{v}
+}
+
+func (x *SignerFrame) SetAnswer(v *SignerAnswer) {
+	if v == nil {
+		x.xxx_hidden_Payload = nil
+		return
+	}
+	x.xxx_hidden_Payload = &signerFrame_Answer{v}
 }
 
 func (x *SignerFrame) HasPayload() bool {
@@ -413,6 +430,14 @@ func (x *SignerFrame) HasVaultLineageRequest() bool {
 	return ok
 }
 
+func (x *SignerFrame) HasAnswer() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Payload.(*signerFrame_Answer)
+	return ok
+}
+
 func (x *SignerFrame) ClearPayload() {
 	x.xxx_hidden_Payload = nil
 }
@@ -501,6 +526,12 @@ func (x *SignerFrame) ClearVaultLineageRequest() {
 	}
 }
 
+func (x *SignerFrame) ClearAnswer() {
+	if _, ok := x.xxx_hidden_Payload.(*signerFrame_Answer); ok {
+		x.xxx_hidden_Payload = nil
+	}
+}
+
 const SignerFrame_Payload_not_set_case case_SignerFrame_Payload = 0
 const SignerFrame_SignerHello_case case_SignerFrame_Payload = 1
 const SignerFrame_Heartbeat_case case_SignerFrame_Payload = 2
@@ -516,6 +547,7 @@ const SignerFrame_SignerBundleRequest_case case_SignerFrame_Payload = 11
 const SignerFrame_KeyAttestation_case case_SignerFrame_Payload = 12
 const SignerFrame_VaultConflictReport_case case_SignerFrame_Payload = 13
 const SignerFrame_VaultLineageRequest_case case_SignerFrame_Payload = 14
+const SignerFrame_Answer_case case_SignerFrame_Payload = 15
 
 func (x *SignerFrame) WhichPayload() case_SignerFrame_Payload {
 	if x == nil {
@@ -550,6 +582,8 @@ func (x *SignerFrame) WhichPayload() case_SignerFrame_Payload {
 		return SignerFrame_VaultConflictReport_case
 	case *signerFrame_VaultLineageRequest:
 		return SignerFrame_VaultLineageRequest_case
+	case *signerFrame_Answer:
+		return SignerFrame_Answer_case
 	default:
 		return SignerFrame_Payload_not_set_case
 	}
@@ -573,6 +607,7 @@ type SignerFrame_builder struct {
 	KeyAttestation        *KeyAttestation
 	VaultConflictReport   *VaultConflictReport
 	VaultLineageRequest   *VaultLineageRequest
+	Answer                *SignerAnswer
 	// -- end of xxx_hidden_Payload
 }
 
@@ -621,6 +656,9 @@ func (b0 SignerFrame_builder) Build() *SignerFrame {
 	}
 	if b.VaultLineageRequest != nil {
 		x.xxx_hidden_Payload = &signerFrame_VaultLineageRequest{b.VaultLineageRequest}
+	}
+	if b.Answer != nil {
+		x.xxx_hidden_Payload = &signerFrame_Answer{b.Answer}
 	}
 	return m0
 }
@@ -695,6 +733,10 @@ type signerFrame_VaultLineageRequest struct {
 	VaultLineageRequest *VaultLineageRequest `protobuf:"bytes,14,opt,name=vault_lineage_request,json=vaultLineageRequest,oneof"`
 }
 
+type signerFrame_Answer struct {
+	Answer *SignerAnswer `protobuf:"bytes,15,opt,name=answer,oneof"`
+}
+
 func (*signerFrame_SignerHello) isSignerFrame_Payload() {}
 
 func (*signerFrame_Heartbeat) isSignerFrame_Payload() {}
@@ -722,6 +764,8 @@ func (*signerFrame_KeyAttestation) isSignerFrame_Payload() {}
 func (*signerFrame_VaultConflictReport) isSignerFrame_Payload() {}
 
 func (*signerFrame_VaultLineageRequest) isSignerFrame_Payload() {}
+
+func (*signerFrame_Answer) isSignerFrame_Payload() {}
 
 // HubFrame is one hub-to-node stream operation, with the same rule for an unknown case.
 type HubFrame struct {
@@ -1559,7 +1603,7 @@ var File_vks_relay_v1_stream_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\n" +
-	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\xe1\b\n" +
+	"\x19vks/relay/v1/stream.proto\x12\fvks.relay.v1\x1a\x1avks/relay/v1/control.proto\x1a\x1cvks/relay/v1/mpc_relay.proto\x1a\x1avks/relay/v1/session.proto\x1a#vks/relay/v1/signer_catalogue.proto\x1a%vks/relay/v1/signer_replacement.proto\"\x97\t\n" +
 	"\vSignerFrame\x12>\n" +
 	"\fsigner_hello\x18\x01 \x01(\v2\x19.vks.relay.v1.SignerHelloH\x00R\vsignerHello\x127\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x17.vks.relay.v1.HeartbeatH\x00R\theartbeat\x12J\n" +
@@ -1575,7 +1619,8 @@ const file_vks_relay_v1_stream_proto_rawDesc = "" +
 	"\x15signer_bundle_request\x18\v \x01(\v2!.vks.relay.v1.SignerBundleRequestH\x00R\x13signerBundleRequest\x12G\n" +
 	"\x0fkey_attestation\x18\f \x01(\v2\x1c.vks.relay.v1.KeyAttestationH\x00R\x0ekeyAttestation\x12W\n" +
 	"\x15vault_conflict_report\x18\r \x01(\v2!.vks.relay.v1.VaultConflictReportH\x00R\x13vaultConflictReport\x12W\n" +
-	"\x15vault_lineage_request\x18\x0e \x01(\v2!.vks.relay.v1.VaultLineageRequestH\x00R\x13vaultLineageRequestB\t\n" +
+	"\x15vault_lineage_request\x18\x0e \x01(\v2!.vks.relay.v1.VaultLineageRequestH\x00R\x13vaultLineageRequest\x124\n" +
+	"\x06answer\x18\x0f \x01(\v2\x1a.vks.relay.v1.SignerAnswerH\x00R\x06answerB\t\n" +
 	"\apayloadX\x02\"\x9c\n" +
 	"\n" +
 	"\bHubFrame\x125\n" +
@@ -1618,20 +1663,21 @@ var file_vks_relay_v1_stream_proto_goTypes = []any{
 	(*KeyAttestation)(nil),             // 13: vks.relay.v1.KeyAttestation
 	(*VaultConflictReport)(nil),        // 14: vks.relay.v1.VaultConflictReport
 	(*VaultLineageRequest)(nil),        // 15: vks.relay.v1.VaultLineageRequest
-	(*HubHello)(nil),                   // 16: vks.relay.v1.HubHello
-	(*VaultInvitation)(nil),            // 17: vks.relay.v1.VaultInvitation
-	(*AccountManifest)(nil),            // 18: vks.relay.v1.AccountManifest
-	(*ActivationRequest)(nil),          // 19: vks.relay.v1.ActivationRequest
-	(*AccountCertificate)(nil),         // 20: vks.relay.v1.AccountCertificate
-	(*RelayStored)(nil),                // 21: vks.relay.v1.RelayStored
-	(*TransactionDecisionRequest)(nil), // 22: vks.relay.v1.TransactionDecisionRequest
-	(*SigningAttemptRequest)(nil),      // 23: vks.relay.v1.SigningAttemptRequest
-	(*AccountClosed)(nil),              // 24: vks.relay.v1.AccountClosed
-	(*CeremonyAbort)(nil),              // 25: vks.relay.v1.CeremonyAbort
-	(*SignerBundleResult)(nil),         // 26: vks.relay.v1.SignerBundleResult
-	(*UpdateRequired)(nil),             // 27: vks.relay.v1.UpdateRequired
-	(*VaultRevisionNotice)(nil),        // 28: vks.relay.v1.VaultRevisionNotice
-	(*VaultLineage)(nil),               // 29: vks.relay.v1.VaultLineage
+	(*SignerAnswer)(nil),               // 16: vks.relay.v1.SignerAnswer
+	(*HubHello)(nil),                   // 17: vks.relay.v1.HubHello
+	(*VaultInvitation)(nil),            // 18: vks.relay.v1.VaultInvitation
+	(*AccountManifest)(nil),            // 19: vks.relay.v1.AccountManifest
+	(*ActivationRequest)(nil),          // 20: vks.relay.v1.ActivationRequest
+	(*AccountCertificate)(nil),         // 21: vks.relay.v1.AccountCertificate
+	(*RelayStored)(nil),                // 22: vks.relay.v1.RelayStored
+	(*TransactionDecisionRequest)(nil), // 23: vks.relay.v1.TransactionDecisionRequest
+	(*SigningAttemptRequest)(nil),      // 24: vks.relay.v1.SigningAttemptRequest
+	(*AccountClosed)(nil),              // 25: vks.relay.v1.AccountClosed
+	(*CeremonyAbort)(nil),              // 26: vks.relay.v1.CeremonyAbort
+	(*SignerBundleResult)(nil),         // 27: vks.relay.v1.SignerBundleResult
+	(*UpdateRequired)(nil),             // 28: vks.relay.v1.UpdateRequired
+	(*VaultRevisionNotice)(nil),        // 29: vks.relay.v1.VaultRevisionNotice
+	(*VaultLineage)(nil),               // 30: vks.relay.v1.VaultLineage
 }
 var file_vks_relay_v1_stream_proto_depIdxs = []int32{
 	2,  // 0: vks.relay.v1.SignerFrame.signer_hello:type_name -> vks.relay.v1.SignerHello
@@ -1648,28 +1694,29 @@ var file_vks_relay_v1_stream_proto_depIdxs = []int32{
 	13, // 11: vks.relay.v1.SignerFrame.key_attestation:type_name -> vks.relay.v1.KeyAttestation
 	14, // 12: vks.relay.v1.SignerFrame.vault_conflict_report:type_name -> vks.relay.v1.VaultConflictReport
 	15, // 13: vks.relay.v1.SignerFrame.vault_lineage_request:type_name -> vks.relay.v1.VaultLineageRequest
-	16, // 14: vks.relay.v1.HubFrame.hub_hello:type_name -> vks.relay.v1.HubHello
-	3,  // 15: vks.relay.v1.HubFrame.heartbeat:type_name -> vks.relay.v1.Heartbeat
-	17, // 16: vks.relay.v1.HubFrame.vault_invitation:type_name -> vks.relay.v1.VaultInvitation
-	18, // 17: vks.relay.v1.HubFrame.account_manifest:type_name -> vks.relay.v1.AccountManifest
-	5,  // 18: vks.relay.v1.HubFrame.mpc_relay:type_name -> vks.relay.v1.RelayEnvelope
-	19, // 19: vks.relay.v1.HubFrame.activation_request:type_name -> vks.relay.v1.ActivationRequest
-	20, // 20: vks.relay.v1.HubFrame.account_certificate:type_name -> vks.relay.v1.AccountCertificate
-	9,  // 21: vks.relay.v1.HubFrame.protocol_error:type_name -> vks.relay.v1.ProtocolError
-	21, // 22: vks.relay.v1.HubFrame.relay_stored:type_name -> vks.relay.v1.RelayStored
-	22, // 23: vks.relay.v1.HubFrame.transaction_decision_request:type_name -> vks.relay.v1.TransactionDecisionRequest
-	23, // 24: vks.relay.v1.HubFrame.signing_attempt_request:type_name -> vks.relay.v1.SigningAttemptRequest
-	24, // 25: vks.relay.v1.HubFrame.account_closed:type_name -> vks.relay.v1.AccountClosed
-	25, // 26: vks.relay.v1.HubFrame.ceremony_abort:type_name -> vks.relay.v1.CeremonyAbort
-	26, // 27: vks.relay.v1.HubFrame.signer_bundle_result:type_name -> vks.relay.v1.SignerBundleResult
-	27, // 28: vks.relay.v1.HubFrame.update_required:type_name -> vks.relay.v1.UpdateRequired
-	28, // 29: vks.relay.v1.HubFrame.vault_revision_notice:type_name -> vks.relay.v1.VaultRevisionNotice
-	29, // 30: vks.relay.v1.HubFrame.vault_lineage:type_name -> vks.relay.v1.VaultLineage
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	16, // 14: vks.relay.v1.SignerFrame.answer:type_name -> vks.relay.v1.SignerAnswer
+	17, // 15: vks.relay.v1.HubFrame.hub_hello:type_name -> vks.relay.v1.HubHello
+	3,  // 16: vks.relay.v1.HubFrame.heartbeat:type_name -> vks.relay.v1.Heartbeat
+	18, // 17: vks.relay.v1.HubFrame.vault_invitation:type_name -> vks.relay.v1.VaultInvitation
+	19, // 18: vks.relay.v1.HubFrame.account_manifest:type_name -> vks.relay.v1.AccountManifest
+	5,  // 19: vks.relay.v1.HubFrame.mpc_relay:type_name -> vks.relay.v1.RelayEnvelope
+	20, // 20: vks.relay.v1.HubFrame.activation_request:type_name -> vks.relay.v1.ActivationRequest
+	21, // 21: vks.relay.v1.HubFrame.account_certificate:type_name -> vks.relay.v1.AccountCertificate
+	9,  // 22: vks.relay.v1.HubFrame.protocol_error:type_name -> vks.relay.v1.ProtocolError
+	22, // 23: vks.relay.v1.HubFrame.relay_stored:type_name -> vks.relay.v1.RelayStored
+	23, // 24: vks.relay.v1.HubFrame.transaction_decision_request:type_name -> vks.relay.v1.TransactionDecisionRequest
+	24, // 25: vks.relay.v1.HubFrame.signing_attempt_request:type_name -> vks.relay.v1.SigningAttemptRequest
+	25, // 26: vks.relay.v1.HubFrame.account_closed:type_name -> vks.relay.v1.AccountClosed
+	26, // 27: vks.relay.v1.HubFrame.ceremony_abort:type_name -> vks.relay.v1.CeremonyAbort
+	27, // 28: vks.relay.v1.HubFrame.signer_bundle_result:type_name -> vks.relay.v1.SignerBundleResult
+	28, // 29: vks.relay.v1.HubFrame.update_required:type_name -> vks.relay.v1.UpdateRequired
+	29, // 30: vks.relay.v1.HubFrame.vault_revision_notice:type_name -> vks.relay.v1.VaultRevisionNotice
+	30, // 31: vks.relay.v1.HubFrame.vault_lineage:type_name -> vks.relay.v1.VaultLineage
+	32, // [32:32] is the sub-list for method output_type
+	32, // [32:32] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_stream_proto_init() }
@@ -1697,6 +1744,7 @@ func file_vks_relay_v1_stream_proto_init() {
 		(*signerFrame_KeyAttestation)(nil),
 		(*signerFrame_VaultConflictReport)(nil),
 		(*signerFrame_VaultLineageRequest)(nil),
+		(*signerFrame_Answer)(nil),
 	}
 	file_vks_relay_v1_stream_proto_msgTypes[1].OneofWrappers = []any{
 		(*hubFrame_HubHello)(nil),

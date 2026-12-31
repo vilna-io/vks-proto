@@ -21,6 +21,127 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// NotYetReason is why a node cannot take the subject now but expects to later. The set is
+// closed: a receiver refuses a value it does not define.
+type NotYetReason int32
+
+const (
+	NotYetReason_NOT_YET_REASON_UNSPECIFIED NotYetReason = 0
+	// The node does not yet hold, as final, the vault version the subject needs.
+	NotYetReason_NOT_YET_REASON_VAULT_VERSION_BEHIND NotYetReason = 1
+	// The node does not yet hold the account state (certificate) the subject builds on.
+	NotYetReason_NOT_YET_REASON_ACCOUNT_STATE_BEHIND NotYetReason = 2
+	// The node's own limit for this account in its current window is spent.
+	NotYetReason_NOT_YET_REASON_WINDOW_LIMIT NotYetReason = 3
+	// The node's managers have not decided on the vault version the subject needs.
+	NotYetReason_NOT_YET_REASON_VERSION_UNDECIDED NotYetReason = 4
+)
+
+// Enum value maps for NotYetReason.
+var (
+	NotYetReason_name = map[int32]string{
+		0: "NOT_YET_REASON_UNSPECIFIED",
+		1: "NOT_YET_REASON_VAULT_VERSION_BEHIND",
+		2: "NOT_YET_REASON_ACCOUNT_STATE_BEHIND",
+		3: "NOT_YET_REASON_WINDOW_LIMIT",
+		4: "NOT_YET_REASON_VERSION_UNDECIDED",
+	}
+	NotYetReason_value = map[string]int32{
+		"NOT_YET_REASON_UNSPECIFIED":          0,
+		"NOT_YET_REASON_VAULT_VERSION_BEHIND": 1,
+		"NOT_YET_REASON_ACCOUNT_STATE_BEHIND": 2,
+		"NOT_YET_REASON_WINDOW_LIMIT":         3,
+		"NOT_YET_REASON_VERSION_UNDECIDED":    4,
+	}
+)
+
+func (x NotYetReason) Enum() *NotYetReason {
+	p := new(NotYetReason)
+	*p = x
+	return p
+}
+
+func (x NotYetReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NotYetReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_vks_relay_v1_control_proto_enumTypes[0].Descriptor()
+}
+
+func (NotYetReason) Type() protoreflect.EnumType {
+	return &file_vks_relay_v1_control_proto_enumTypes[0]
+}
+
+func (x NotYetReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// RefusalReason is why a node will not take the subject. The set is closed: a receiver
+// refuses a value it does not define.
+type RefusalReason int32
+
+const (
+	RefusalReason_REFUSAL_REASON_UNSPECIFIED RefusalReason = 0
+	// The node holds no seat the subject needs, or does not know the subject.
+	RefusalReason_REFUSAL_REASON_NOT_PARTICIPANT RefusalReason = 1
+	// The node holds no share of the account state the subject needs.
+	RefusalReason_REFUSAL_REASON_NO_SHARE RefusalReason = 2
+	// Taking the subject would exceed the node's limit of accounts.
+	RefusalReason_REFUSAL_REASON_ACCOUNT_LIMIT RefusalReason = 3
+	// The subject did not pass the node's checks.
+	RefusalReason_REFUSAL_REASON_CHECK_FAILED RefusalReason = 4
+	// The subject is under a vault version the node has left for a later final one.
+	RefusalReason_REFUSAL_REASON_VERSION_LEFT RefusalReason = 5
+	// The node's run of the session ended without a result: the library failed, the run's
+	// live state was lost, or the run's deadline passed. A new run is needed.
+	RefusalReason_REFUSAL_REASON_ATTEMPT_FAILED RefusalReason = 6
+)
+
+// Enum value maps for RefusalReason.
+var (
+	RefusalReason_name = map[int32]string{
+		0: "REFUSAL_REASON_UNSPECIFIED",
+		1: "REFUSAL_REASON_NOT_PARTICIPANT",
+		2: "REFUSAL_REASON_NO_SHARE",
+		3: "REFUSAL_REASON_ACCOUNT_LIMIT",
+		4: "REFUSAL_REASON_CHECK_FAILED",
+		5: "REFUSAL_REASON_VERSION_LEFT",
+		6: "REFUSAL_REASON_ATTEMPT_FAILED",
+	}
+	RefusalReason_value = map[string]int32{
+		"REFUSAL_REASON_UNSPECIFIED":     0,
+		"REFUSAL_REASON_NOT_PARTICIPANT": 1,
+		"REFUSAL_REASON_NO_SHARE":        2,
+		"REFUSAL_REASON_ACCOUNT_LIMIT":   3,
+		"REFUSAL_REASON_CHECK_FAILED":    4,
+		"REFUSAL_REASON_VERSION_LEFT":    5,
+		"REFUSAL_REASON_ATTEMPT_FAILED":  6,
+	}
+)
+
+func (x RefusalReason) Enum() *RefusalReason {
+	p := new(RefusalReason)
+	*p = x
+	return p
+}
+
+func (x RefusalReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RefusalReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_vks_relay_v1_control_proto_enumTypes[1].Descriptor()
+}
+
+func (RefusalReason) Type() protoreflect.EnumType {
+	return &file_vks_relay_v1_control_proto_enumTypes[1]
+}
+
+func (x RefusalReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // VaultInvitation carries an exact canonical core VaultManifest: the first version of a vault
 // (sequence 0) or a later version (a larger sequence naming its previous version).
 type VaultInvitation struct {
@@ -1739,6 +1860,1335 @@ func (b0 TransactionResult_builder) Build() *TransactionResult {
 	return m0
 }
 
+// SignerAnswer is a node's answer to work the hub delivers to it: it names the subject and
+// says "not yet" with a reason, "refused" with a reason, or, for a final certificate,
+// "stored" with a signed statement. Silence means only absence or overload.
+//
+// An answer changes only the pace at which the hub delivers that subject to this node and
+// what the hub shows its operator. No answer closes an account, spends another node's
+// tries or changes the state of a vault version. "Not yet" and "refused" are unsigned: they
+// are the node's word about itself on its own authenticated stream. After either, the hub
+// stops sending the subject to this node and asks again rarely and when its own state
+// changes. A node answers an unknown subject and a subject of another vault alike
+// (REFUSAL_REASON_NOT_PARTICIPANT): the reason tells the hub nothing it does not already
+// know. A node never acts on the hub's reading of an answer.
+//
+// The hub drops and counts, creating no state, an answer whose subject it has not delivered
+// to this node, and a stored statement that names another account, key epoch or certificate
+// hash than the subject. Answers count against the session's control-frame budget
+// (PROTOCOL_ERROR_CODE_CONTROL_OVERLOAD), so a flood costs only the sender's stream. A draft and
+// its final certificate have one hash and so one subject; "stored" is valid only for a
+// certificate the hub holds as final.
+//
+// "Stored" stops the routine resending of that certificate to this node. It is not permanent:
+// when the node later answers NOT_YET_REASON_ACCOUNT_STATE_BEHIND, REFUSAL_REASON_NO_SHARE or
+// REFUSAL_REASON_NOT_PARTICIPANT to a subject of that account the hub delivered, the hub clears
+// its mark and delivers the account's current final certificate, with its predecessors if
+// needed, once more within its per-node delivery pace.
+type SignerAnswer struct {
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Subject isSignerAnswer_Subject `protobuf_oneof:"subject"`
+	xxx_hidden_Outcome isSignerAnswer_Outcome `protobuf_oneof:"outcome"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *SignerAnswer) Reset() {
+	*x = SignerAnswer{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignerAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignerAnswer) ProtoMessage() {}
+
+func (x *SignerAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SignerAnswer) GetVaultVersion() *AnswerVaultVersion {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Subject.(*signerAnswer_VaultVersion); ok {
+			return x.VaultVersion
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetAttempt() *AnswerAttempt {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Subject.(*signerAnswer_Attempt); ok {
+			return x.Attempt
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetCertificate() *AnswerCertificate {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Subject.(*signerAnswer_Certificate); ok {
+			return x.Certificate
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetIntent() *AnswerIntent {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Subject.(*signerAnswer_Intent); ok {
+			return x.Intent
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetAccount() *AnswerAccount {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Subject.(*signerAnswer_Account); ok {
+			return x.Account
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetNotYet() *NotYet {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Outcome.(*signerAnswer_NotYet); ok {
+			return x.NotYet
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetRefused() *Refused {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Outcome.(*signerAnswer_Refused); ok {
+			return x.Refused
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) GetStored() *CertificateStored {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Outcome.(*signerAnswer_Stored); ok {
+			return x.Stored
+		}
+	}
+	return nil
+}
+
+func (x *SignerAnswer) SetVaultVersion(v *AnswerVaultVersion) {
+	if v == nil {
+		x.xxx_hidden_Subject = nil
+		return
+	}
+	x.xxx_hidden_Subject = &signerAnswer_VaultVersion{v}
+}
+
+func (x *SignerAnswer) SetAttempt(v *AnswerAttempt) {
+	if v == nil {
+		x.xxx_hidden_Subject = nil
+		return
+	}
+	x.xxx_hidden_Subject = &signerAnswer_Attempt{v}
+}
+
+func (x *SignerAnswer) SetCertificate(v *AnswerCertificate) {
+	if v == nil {
+		x.xxx_hidden_Subject = nil
+		return
+	}
+	x.xxx_hidden_Subject = &signerAnswer_Certificate{v}
+}
+
+func (x *SignerAnswer) SetIntent(v *AnswerIntent) {
+	if v == nil {
+		x.xxx_hidden_Subject = nil
+		return
+	}
+	x.xxx_hidden_Subject = &signerAnswer_Intent{v}
+}
+
+func (x *SignerAnswer) SetAccount(v *AnswerAccount) {
+	if v == nil {
+		x.xxx_hidden_Subject = nil
+		return
+	}
+	x.xxx_hidden_Subject = &signerAnswer_Account{v}
+}
+
+func (x *SignerAnswer) SetNotYet(v *NotYet) {
+	if v == nil {
+		x.xxx_hidden_Outcome = nil
+		return
+	}
+	x.xxx_hidden_Outcome = &signerAnswer_NotYet{v}
+}
+
+func (x *SignerAnswer) SetRefused(v *Refused) {
+	if v == nil {
+		x.xxx_hidden_Outcome = nil
+		return
+	}
+	x.xxx_hidden_Outcome = &signerAnswer_Refused{v}
+}
+
+func (x *SignerAnswer) SetStored(v *CertificateStored) {
+	if v == nil {
+		x.xxx_hidden_Outcome = nil
+		return
+	}
+	x.xxx_hidden_Outcome = &signerAnswer_Stored{v}
+}
+
+func (x *SignerAnswer) HasSubject() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Subject != nil
+}
+
+func (x *SignerAnswer) HasVaultVersion() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Subject.(*signerAnswer_VaultVersion)
+	return ok
+}
+
+func (x *SignerAnswer) HasAttempt() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Subject.(*signerAnswer_Attempt)
+	return ok
+}
+
+func (x *SignerAnswer) HasCertificate() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Subject.(*signerAnswer_Certificate)
+	return ok
+}
+
+func (x *SignerAnswer) HasIntent() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Subject.(*signerAnswer_Intent)
+	return ok
+}
+
+func (x *SignerAnswer) HasAccount() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Subject.(*signerAnswer_Account)
+	return ok
+}
+
+func (x *SignerAnswer) HasOutcome() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Outcome != nil
+}
+
+func (x *SignerAnswer) HasNotYet() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Outcome.(*signerAnswer_NotYet)
+	return ok
+}
+
+func (x *SignerAnswer) HasRefused() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Outcome.(*signerAnswer_Refused)
+	return ok
+}
+
+func (x *SignerAnswer) HasStored() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Outcome.(*signerAnswer_Stored)
+	return ok
+}
+
+func (x *SignerAnswer) ClearSubject() {
+	x.xxx_hidden_Subject = nil
+}
+
+func (x *SignerAnswer) ClearVaultVersion() {
+	if _, ok := x.xxx_hidden_Subject.(*signerAnswer_VaultVersion); ok {
+		x.xxx_hidden_Subject = nil
+	}
+}
+
+func (x *SignerAnswer) ClearAttempt() {
+	if _, ok := x.xxx_hidden_Subject.(*signerAnswer_Attempt); ok {
+		x.xxx_hidden_Subject = nil
+	}
+}
+
+func (x *SignerAnswer) ClearCertificate() {
+	if _, ok := x.xxx_hidden_Subject.(*signerAnswer_Certificate); ok {
+		x.xxx_hidden_Subject = nil
+	}
+}
+
+func (x *SignerAnswer) ClearIntent() {
+	if _, ok := x.xxx_hidden_Subject.(*signerAnswer_Intent); ok {
+		x.xxx_hidden_Subject = nil
+	}
+}
+
+func (x *SignerAnswer) ClearAccount() {
+	if _, ok := x.xxx_hidden_Subject.(*signerAnswer_Account); ok {
+		x.xxx_hidden_Subject = nil
+	}
+}
+
+func (x *SignerAnswer) ClearOutcome() {
+	x.xxx_hidden_Outcome = nil
+}
+
+func (x *SignerAnswer) ClearNotYet() {
+	if _, ok := x.xxx_hidden_Outcome.(*signerAnswer_NotYet); ok {
+		x.xxx_hidden_Outcome = nil
+	}
+}
+
+func (x *SignerAnswer) ClearRefused() {
+	if _, ok := x.xxx_hidden_Outcome.(*signerAnswer_Refused); ok {
+		x.xxx_hidden_Outcome = nil
+	}
+}
+
+func (x *SignerAnswer) ClearStored() {
+	if _, ok := x.xxx_hidden_Outcome.(*signerAnswer_Stored); ok {
+		x.xxx_hidden_Outcome = nil
+	}
+}
+
+const SignerAnswer_Subject_not_set_case case_SignerAnswer_Subject = 0
+const SignerAnswer_VaultVersion_case case_SignerAnswer_Subject = 1
+const SignerAnswer_Attempt_case case_SignerAnswer_Subject = 2
+const SignerAnswer_Certificate_case case_SignerAnswer_Subject = 3
+const SignerAnswer_Intent_case case_SignerAnswer_Subject = 4
+const SignerAnswer_Account_case case_SignerAnswer_Subject = 5
+
+func (x *SignerAnswer) WhichSubject() case_SignerAnswer_Subject {
+	if x == nil {
+		return SignerAnswer_Subject_not_set_case
+	}
+	switch x.xxx_hidden_Subject.(type) {
+	case *signerAnswer_VaultVersion:
+		return SignerAnswer_VaultVersion_case
+	case *signerAnswer_Attempt:
+		return SignerAnswer_Attempt_case
+	case *signerAnswer_Certificate:
+		return SignerAnswer_Certificate_case
+	case *signerAnswer_Intent:
+		return SignerAnswer_Intent_case
+	case *signerAnswer_Account:
+		return SignerAnswer_Account_case
+	default:
+		return SignerAnswer_Subject_not_set_case
+	}
+}
+
+const SignerAnswer_Outcome_not_set_case case_SignerAnswer_Outcome = 0
+const SignerAnswer_NotYet_case case_SignerAnswer_Outcome = 6
+const SignerAnswer_Refused_case case_SignerAnswer_Outcome = 7
+const SignerAnswer_Stored_case case_SignerAnswer_Outcome = 8
+
+func (x *SignerAnswer) WhichOutcome() case_SignerAnswer_Outcome {
+	if x == nil {
+		return SignerAnswer_Outcome_not_set_case
+	}
+	switch x.xxx_hidden_Outcome.(type) {
+	case *signerAnswer_NotYet:
+		return SignerAnswer_NotYet_case
+	case *signerAnswer_Refused:
+		return SignerAnswer_Refused_case
+	case *signerAnswer_Stored:
+		return SignerAnswer_Stored_case
+	default:
+		return SignerAnswer_Outcome_not_set_case
+	}
+}
+
+type SignerAnswer_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Fields of oneof xxx_hidden_Subject:
+	VaultVersion *AnswerVaultVersion
+	Attempt      *AnswerAttempt
+	Certificate  *AnswerCertificate
+	Intent       *AnswerIntent
+	Account      *AnswerAccount
+	// -- end of xxx_hidden_Subject
+	// Fields of oneof xxx_hidden_Outcome:
+	NotYet  *NotYet
+	Refused *Refused
+	Stored  *CertificateStored
+	// -- end of xxx_hidden_Outcome
+}
+
+func (b0 SignerAnswer_builder) Build() *SignerAnswer {
+	m0 := &SignerAnswer{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultVersion != nil {
+		x.xxx_hidden_Subject = &signerAnswer_VaultVersion{b.VaultVersion}
+	}
+	if b.Attempt != nil {
+		x.xxx_hidden_Subject = &signerAnswer_Attempt{b.Attempt}
+	}
+	if b.Certificate != nil {
+		x.xxx_hidden_Subject = &signerAnswer_Certificate{b.Certificate}
+	}
+	if b.Intent != nil {
+		x.xxx_hidden_Subject = &signerAnswer_Intent{b.Intent}
+	}
+	if b.Account != nil {
+		x.xxx_hidden_Subject = &signerAnswer_Account{b.Account}
+	}
+	if b.NotYet != nil {
+		x.xxx_hidden_Outcome = &signerAnswer_NotYet{b.NotYet}
+	}
+	if b.Refused != nil {
+		x.xxx_hidden_Outcome = &signerAnswer_Refused{b.Refused}
+	}
+	if b.Stored != nil {
+		x.xxx_hidden_Outcome = &signerAnswer_Stored{b.Stored}
+	}
+	return m0
+}
+
+type case_SignerAnswer_Subject protoreflect.FieldNumber
+
+func (x case_SignerAnswer_Subject) String() string {
+	md := file_vks_relay_v1_control_proto_msgTypes[13].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type case_SignerAnswer_Outcome protoreflect.FieldNumber
+
+func (x case_SignerAnswer_Outcome) String() string {
+	md := file_vks_relay_v1_control_proto_msgTypes[13].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isSignerAnswer_Subject interface {
+	isSignerAnswer_Subject()
+}
+
+type signerAnswer_VaultVersion struct {
+	VaultVersion *AnswerVaultVersion `protobuf:"bytes,1,opt,name=vault_version,json=vaultVersion,oneof"`
+}
+
+type signerAnswer_Attempt struct {
+	Attempt *AnswerAttempt `protobuf:"bytes,2,opt,name=attempt,oneof"`
+}
+
+type signerAnswer_Certificate struct {
+	Certificate *AnswerCertificate `protobuf:"bytes,3,opt,name=certificate,oneof"`
+}
+
+type signerAnswer_Intent struct {
+	Intent *AnswerIntent `protobuf:"bytes,4,opt,name=intent,oneof"`
+}
+
+type signerAnswer_Account struct {
+	Account *AnswerAccount `protobuf:"bytes,5,opt,name=account,oneof"`
+}
+
+func (*signerAnswer_VaultVersion) isSignerAnswer_Subject() {}
+
+func (*signerAnswer_Attempt) isSignerAnswer_Subject() {}
+
+func (*signerAnswer_Certificate) isSignerAnswer_Subject() {}
+
+func (*signerAnswer_Intent) isSignerAnswer_Subject() {}
+
+func (*signerAnswer_Account) isSignerAnswer_Subject() {}
+
+type isSignerAnswer_Outcome interface {
+	isSignerAnswer_Outcome()
+}
+
+type signerAnswer_NotYet struct {
+	NotYet *NotYet `protobuf:"bytes,6,opt,name=not_yet,json=notYet,oneof"`
+}
+
+type signerAnswer_Refused struct {
+	Refused *Refused `protobuf:"bytes,7,opt,name=refused,oneof"`
+}
+
+type signerAnswer_Stored struct {
+	Stored *CertificateStored `protobuf:"bytes,8,opt,name=stored,oneof"`
+}
+
+func (*signerAnswer_NotYet) isSignerAnswer_Outcome() {}
+
+func (*signerAnswer_Refused) isSignerAnswer_Outcome() {}
+
+func (*signerAnswer_Stored) isSignerAnswer_Outcome() {}
+
+// A vault version, named by the vault and the version's hash: the subject of an invitation, a
+// revision notice or a lineage.
+type AnswerVaultVersion struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_VaultId     []byte                 `protobuf:"bytes,1,opt,name=vault_id,json=vaultId"`
+	xxx_hidden_VaultHash   []byte                 `protobuf:"bytes,2,opt,name=vault_hash,json=vaultHash"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AnswerVaultVersion) Reset() {
+	*x = AnswerVaultVersion{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerVaultVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerVaultVersion) ProtoMessage() {}
+
+func (x *AnswerVaultVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AnswerVaultVersion) GetVaultId() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultId
+	}
+	return nil
+}
+
+func (x *AnswerVaultVersion) GetVaultHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_VaultHash
+	}
+	return nil
+}
+
+func (x *AnswerVaultVersion) SetVaultId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *AnswerVaultVersion) SetVaultHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_VaultHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *AnswerVaultVersion) HasVaultId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *AnswerVaultVersion) HasVaultHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *AnswerVaultVersion) ClearVaultId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_VaultId = nil
+}
+
+func (x *AnswerVaultVersion) ClearVaultHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_VaultHash = nil
+}
+
+type AnswerVaultVersion_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	VaultId   []byte
+	VaultHash []byte
+}
+
+func (b0 AnswerVaultVersion_builder) Build() *AnswerVaultVersion {
+	m0 := &AnswerVaultVersion{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.VaultId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_VaultId = b.VaultId
+	}
+	if b.VaultHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_VaultHash = b.VaultHash
+	}
+	return m0
+}
+
+// A session of an account: a key generation, a change of access, a self-test or a signing
+// attempt, and a relay envelope of one.
+type AnswerAttempt struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_AttemptId   []byte                 `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AnswerAttempt) Reset() {
+	*x = AnswerAttempt{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerAttempt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerAttempt) ProtoMessage() {}
+
+func (x *AnswerAttempt) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AnswerAttempt) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *AnswerAttempt) GetAttemptId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AttemptId
+	}
+	return nil
+}
+
+func (x *AnswerAttempt) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *AnswerAttempt) SetAttemptId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AttemptId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *AnswerAttempt) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *AnswerAttempt) HasAttemptId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *AnswerAttempt) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *AnswerAttempt) ClearAttemptId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_AttemptId = nil
+}
+
+type AnswerAttempt_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId []byte
+	AttemptId []byte
+}
+
+func (b0 AnswerAttempt_builder) Build() *AnswerAttempt {
+	m0 := &AnswerAttempt{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.AttemptId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_AttemptId = b.AttemptId
+	}
+	return m0
+}
+
+// A certificate of an account, draft or final.
+type AnswerCertificate struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId       []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_KeyEpoch        uint64                 `protobuf:"varint,2,opt,name=key_epoch,json=keyEpoch"`
+	xxx_hidden_CertificateHash []byte                 `protobuf:"bytes,3,opt,name=certificate_hash,json=certificateHash"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *AnswerCertificate) Reset() {
+	*x = AnswerCertificate{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerCertificate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerCertificate) ProtoMessage() {}
+
+func (x *AnswerCertificate) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AnswerCertificate) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *AnswerCertificate) GetKeyEpoch() uint64 {
+	if x != nil {
+		return x.xxx_hidden_KeyEpoch
+	}
+	return 0
+}
+
+func (x *AnswerCertificate) GetCertificateHash() []byte {
+	if x != nil {
+		return x.xxx_hidden_CertificateHash
+	}
+	return nil
+}
+
+func (x *AnswerCertificate) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 3)
+}
+
+func (x *AnswerCertificate) SetKeyEpoch(v uint64) {
+	x.xxx_hidden_KeyEpoch = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
+}
+
+func (x *AnswerCertificate) SetCertificateHash(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_CertificateHash = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
+}
+
+func (x *AnswerCertificate) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *AnswerCertificate) HasKeyEpoch() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *AnswerCertificate) HasCertificateHash() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *AnswerCertificate) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *AnswerCertificate) ClearKeyEpoch() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_KeyEpoch = 0
+}
+
+func (x *AnswerCertificate) ClearCertificateHash() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_CertificateHash = nil
+}
+
+type AnswerCertificate_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId       []byte
+	KeyEpoch        *uint64
+	CertificateHash []byte
+}
+
+func (b0 AnswerCertificate_builder) Build() *AnswerCertificate {
+	m0 := &AnswerCertificate{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 3)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.KeyEpoch != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_KeyEpoch = *b.KeyEpoch
+	}
+	if b.CertificateHash != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
+		x.xxx_hidden_CertificateHash = b.CertificateHash
+	}
+	return m0
+}
+
+// A transaction intent the hub asked a decision on.
+type AnswerIntent struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	xxx_hidden_IntentId    []byte                 `protobuf:"bytes,2,opt,name=intent_id,json=intentId"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AnswerIntent) Reset() {
+	*x = AnswerIntent{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerIntent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerIntent) ProtoMessage() {}
+
+func (x *AnswerIntent) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AnswerIntent) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *AnswerIntent) GetIntentId() []byte {
+	if x != nil {
+		return x.xxx_hidden_IntentId
+	}
+	return nil
+}
+
+func (x *AnswerIntent) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *AnswerIntent) SetIntentId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IntentId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *AnswerIntent) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *AnswerIntent) HasIntentId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *AnswerIntent) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+func (x *AnswerIntent) ClearIntentId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IntentId = nil
+}
+
+type AnswerIntent_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId []byte
+	IntentId  []byte
+}
+
+func (b0 AnswerIntent_builder) Build() *AnswerIntent {
+	m0 := &AnswerIntent{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	if b.IntentId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IntentId = b.IntentId
+	}
+	return m0
+}
+
+// An account, for an AccountClosed.
+type AnswerAccount struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccountId   []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AnswerAccount) Reset() {
+	*x = AnswerAccount{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerAccount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerAccount) ProtoMessage() {}
+
+func (x *AnswerAccount) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AnswerAccount) GetAccountId() []byte {
+	if x != nil {
+		return x.xxx_hidden_AccountId
+	}
+	return nil
+}
+
+func (x *AnswerAccount) SetAccountId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_AccountId = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+}
+
+func (x *AnswerAccount) HasAccountId() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *AnswerAccount) ClearAccountId() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_AccountId = nil
+}
+
+type AnswerAccount_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	AccountId []byte
+}
+
+func (b0 AnswerAccount_builder) Build() *AnswerAccount {
+	m0 := &AnswerAccount{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.AccountId != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		x.xxx_hidden_AccountId = b.AccountId
+	}
+	return m0
+}
+
+type NotYet struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Reason      NotYetReason           `protobuf:"varint,1,opt,name=reason,enum=vks.relay.v1.NotYetReason"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *NotYet) Reset() {
+	*x = NotYet{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotYet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotYet) ProtoMessage() {}
+
+func (x *NotYet) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *NotYet) GetReason() NotYetReason {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[0]), 0) {
+			return x.xxx_hidden_Reason
+		}
+	}
+	return NotYetReason_NOT_YET_REASON_UNSPECIFIED
+}
+
+func (x *NotYet) SetReason(v NotYetReason) {
+	x.xxx_hidden_Reason = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+}
+
+func (x *NotYet) HasReason() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *NotYet) ClearReason() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Reason = NotYetReason_NOT_YET_REASON_UNSPECIFIED
+}
+
+type NotYet_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Reason *NotYetReason
+}
+
+func (b0 NotYet_builder) Build() *NotYet {
+	m0 := &NotYet{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Reason != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		x.xxx_hidden_Reason = *b.Reason
+	}
+	return m0
+}
+
+type Refused struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Reason      RefusalReason          `protobuf:"varint,1,opt,name=reason,enum=vks.relay.v1.RefusalReason"`
+	XXX_raceDetectHookData protoimpl.RaceDetectHookData
+	XXX_presence           [1]uint32
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *Refused) Reset() {
+	*x = Refused{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Refused) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Refused) ProtoMessage() {}
+
+func (x *Refused) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *Refused) GetReason() RefusalReason {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[0]), 0) {
+			return x.xxx_hidden_Reason
+		}
+	}
+	return RefusalReason_REFUSAL_REASON_UNSPECIFIED
+}
+
+func (x *Refused) SetReason(v RefusalReason) {
+	x.xxx_hidden_Reason = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
+}
+
+func (x *Refused) HasReason() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *Refused) ClearReason() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Reason = RefusalReason_REFUSAL_REASON_UNSPECIFIED
+}
+
+type Refused_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Reason *RefusalReason
+}
+
+func (b0 Refused_builder) Build() *Refused {
+	m0 := &Refused{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Reason != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
+		x.xxx_hidden_Reason = *b.Reason
+	}
+	return m0
+}
+
+// CertificateStored carries an exact signed canonical core CertificateStored: the node's
+// statement that it verified the final certificate the subject names, with every holder's
+// acceptance, and stored it. Its canonical encoding has fixed widths and is exactly 134 bytes:
+// a one-byte field count and six fields, each with a one-byte length (version 8, signer id 16,
+// account id 16, key epoch 8, certificate hash 71, time 8).
+type CertificateStored struct {
+	state                        protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Canonical         []byte                 `protobuf:"bytes,1,opt,name=canonical"`
+	xxx_hidden_IdentitySignature []byte                 `protobuf:"bytes,2,opt,name=identity_signature,json=identitySignature"`
+	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
+	XXX_presence                 [1]uint32
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
+}
+
+func (x *CertificateStored) Reset() {
+	*x = CertificateStored{}
+	mi := &file_vks_relay_v1_control_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CertificateStored) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CertificateStored) ProtoMessage() {}
+
+func (x *CertificateStored) ProtoReflect() protoreflect.Message {
+	mi := &file_vks_relay_v1_control_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *CertificateStored) GetCanonical() []byte {
+	if x != nil {
+		return x.xxx_hidden_Canonical
+	}
+	return nil
+}
+
+func (x *CertificateStored) GetIdentitySignature() []byte {
+	if x != nil {
+		return x.xxx_hidden_IdentitySignature
+	}
+	return nil
+}
+
+func (x *CertificateStored) SetCanonical(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Canonical = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
+}
+
+func (x *CertificateStored) SetIdentitySignature(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_IdentitySignature = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 2)
+}
+
+func (x *CertificateStored) HasCanonical() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *CertificateStored) HasIdentitySignature() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *CertificateStored) ClearCanonical() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Canonical = nil
+}
+
+func (x *CertificateStored) ClearIdentitySignature() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_IdentitySignature = nil
+}
+
+type CertificateStored_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Canonical         []byte
+	IdentitySignature []byte
+}
+
+func (b0 CertificateStored_builder) Build() *CertificateStored {
+	m0 := &CertificateStored{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Canonical != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
+		x.xxx_hidden_Canonical = b.Canonical
+	}
+	if b.IdentitySignature != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 2)
+		x.xxx_hidden_IdentitySignature = b.IdentitySignature
+	}
+	return m0
+}
+
 var File_vks_relay_v1_control_proto protoreflect.FileDescriptor
 
 const file_vks_relay_v1_control_proto_rawDesc = "" +
@@ -1822,33 +3272,120 @@ const file_vks_relay_v1_control_proto_rawDesc = "" +
 	"\x18attempt_deadline_unix_ms\x18\x04 \x01(\x03R\x15attemptDeadlineUnixMsX\x02\"?\n" +
 	"\x11TransactionResult\x12(\n" +
 	"\tcanonical\x18\x01 \x01(\fB\n" +
-	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonicalX\x02B\xa7\x01\n" +
+	"\xbaH\a\xc8\x01\x01z\x02\x10\x01R\tcanonicalX\x02\"\x8e\x05\n" +
+	"\fSignerAnswer\x12G\n" +
+	"\rvault_version\x18\x01 \x01(\v2 .vks.relay.v1.AnswerVaultVersionH\x00R\fvaultVersion\x127\n" +
+	"\aattempt\x18\x02 \x01(\v2\x1b.vks.relay.v1.AnswerAttemptH\x00R\aattempt\x12C\n" +
+	"\vcertificate\x18\x03 \x01(\v2\x1f.vks.relay.v1.AnswerCertificateH\x00R\vcertificate\x124\n" +
+	"\x06intent\x18\x04 \x01(\v2\x1a.vks.relay.v1.AnswerIntentH\x00R\x06intent\x127\n" +
+	"\aaccount\x18\x05 \x01(\v2\x1b.vks.relay.v1.AnswerAccountH\x00R\aaccount\x12/\n" +
+	"\anot_yet\x18\x06 \x01(\v2\x14.vks.relay.v1.NotYetH\x01R\x06notYet\x121\n" +
+	"\arefused\x18\a \x01(\v2\x15.vks.relay.v1.RefusedH\x01R\arefused\x129\n" +
+	"\x06stored\x18\b \x01(\v2\x1f.vks.relay.v1.CertificateStoredH\x01R\x06stored:\x82\x01\xbaH\x7f\x1a}\n" +
+	"\x1fanswer.stored_names_certificate\x12.a stored outcome answers a certificate subject\x1a*!has(this.stored) || has(this.certificate)B\x10\n" +
+	"\asubject\x12\x05\xbaH\x02\b\x01B\x10\n" +
+	"\aoutcome\x12\x05\xbaH\x02\b\x01X\x02\"}\n" +
+	"\x12AnswerVaultVersion\x12%\n" +
+	"\bvault_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\avaultId\x12@\n" +
+	"\n" +
+	"vault_hash\x18\x02 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\tvaultHash\"e\n" +
+	"\rAnswerAttempt\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12)\n" +
+	"\n" +
+	"attempt_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\tattemptId\"\xa9\x01\n" +
+	"\x11AnswerCertificate\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12\x1b\n" +
+	"\tkey_epoch\x18\x02 \x01(\x04R\bkeyEpoch\x12L\n" +
+	"\x10certificate_hash\x18\x03 \x01(\fB!\xbaH\x1e\xc8\x01\x01z\x19\"\x15^sha256:[0-9a-f]{64}$hGR\x0fcertificateHash\"b\n" +
+	"\fAnswerIntent\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\x12'\n" +
+	"\tintent_id\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\bintentId\":\n" +
+	"\rAnswerAccount\x12)\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h\x10R\taccountId\"K\n" +
+	"\x06NotYet\x12A\n" +
+	"\x06reason\x18\x01 \x01(\x0e2\x1a.vks.relay.v1.NotYetReasonB\r\xbaH\n" +
+	"\xc8\x01\x01\x82\x01\x04\x10\x01 \x00R\x06reason\"M\n" +
+	"\aRefused\x12B\n" +
+	"\x06reason\x18\x01 \x01(\x0e2\x1b.vks.relay.v1.RefusalReasonB\r\xbaH\n" +
+	"\xc8\x01\x01\x82\x01\x04\x10\x01 \x00R\x06reason\"{\n" +
+	"\x11CertificateStored\x12+\n" +
+	"\tcanonical\x18\x01 \x01(\fB\r\xbaH\n" +
+	"\xc8\x01\x01z\x05\x10\x01\x18\x86\x01R\tcanonical\x129\n" +
+	"\x12identity_signature\x18\x02 \x01(\fB\n" +
+	"\xbaH\a\xc8\x01\x01z\x02h@R\x11identitySignature*\xc7\x01\n" +
+	"\fNotYetReason\x12\x1e\n" +
+	"\x1aNOT_YET_REASON_UNSPECIFIED\x10\x00\x12'\n" +
+	"#NOT_YET_REASON_VAULT_VERSION_BEHIND\x10\x01\x12'\n" +
+	"#NOT_YET_REASON_ACCOUNT_STATE_BEHIND\x10\x02\x12\x1f\n" +
+	"\x1bNOT_YET_REASON_WINDOW_LIMIT\x10\x03\x12$\n" +
+	" NOT_YET_REASON_VERSION_UNDECIDED\x10\x04*\xf7\x01\n" +
+	"\rRefusalReason\x12\x1e\n" +
+	"\x1aREFUSAL_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eREFUSAL_REASON_NOT_PARTICIPANT\x10\x01\x12\x1b\n" +
+	"\x17REFUSAL_REASON_NO_SHARE\x10\x02\x12 \n" +
+	"\x1cREFUSAL_REASON_ACCOUNT_LIMIT\x10\x03\x12\x1f\n" +
+	"\x1bREFUSAL_REASON_CHECK_FAILED\x10\x04\x12\x1f\n" +
+	"\x1bREFUSAL_REASON_VERSION_LEFT\x10\x05\x12!\n" +
+	"\x1dREFUSAL_REASON_ATTEMPT_FAILED\x10\x06B\xa7\x01\n" +
 	"\x10com.vks.relay.v1B\fControlProtoZ2github.com/vilna-io/vks-proto/vks/relay/v1;relayv1\xa2\x02\x03VRX\xaa\x02\fVks.Relay.V1\xca\x02\fVks\\Relay\\V1\xe2\x02\x18Vks\\Relay\\V1\\GPBMetadata\xea\x02\x0eVks::Relay::V1\x92\x03\x00b\beditionsp\xe9\a"
 
-var file_vks_relay_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_vks_relay_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_vks_relay_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_vks_relay_v1_control_proto_goTypes = []any{
-	(*VaultInvitation)(nil),            // 0: vks.relay.v1.VaultInvitation
-	(*VaultAcceptance)(nil),            // 1: vks.relay.v1.VaultAcceptance
-	(*AccountManifest)(nil),            // 2: vks.relay.v1.AccountManifest
-	(*ActivationRequest)(nil),          // 3: vks.relay.v1.ActivationRequest
-	(*ActivationAttestation)(nil),      // 4: vks.relay.v1.ActivationAttestation
-	(*CertificateAcceptance)(nil),      // 5: vks.relay.v1.CertificateAcceptance
-	(*AccountCertificate)(nil),         // 6: vks.relay.v1.AccountCertificate
-	(*AccountClosed)(nil),              // 7: vks.relay.v1.AccountClosed
-	(*CeremonyAbort)(nil),              // 8: vks.relay.v1.CeremonyAbort
-	(*TransactionDecisionRequest)(nil), // 9: vks.relay.v1.TransactionDecisionRequest
-	(*TransactionApproval)(nil),        // 10: vks.relay.v1.TransactionApproval
-	(*SigningAttemptRequest)(nil),      // 11: vks.relay.v1.SigningAttemptRequest
-	(*TransactionResult)(nil),          // 12: vks.relay.v1.TransactionResult
+	(NotYetReason)(0),                  // 0: vks.relay.v1.NotYetReason
+	(RefusalReason)(0),                 // 1: vks.relay.v1.RefusalReason
+	(*VaultInvitation)(nil),            // 2: vks.relay.v1.VaultInvitation
+	(*VaultAcceptance)(nil),            // 3: vks.relay.v1.VaultAcceptance
+	(*AccountManifest)(nil),            // 4: vks.relay.v1.AccountManifest
+	(*ActivationRequest)(nil),          // 5: vks.relay.v1.ActivationRequest
+	(*ActivationAttestation)(nil),      // 6: vks.relay.v1.ActivationAttestation
+	(*CertificateAcceptance)(nil),      // 7: vks.relay.v1.CertificateAcceptance
+	(*AccountCertificate)(nil),         // 8: vks.relay.v1.AccountCertificate
+	(*AccountClosed)(nil),              // 9: vks.relay.v1.AccountClosed
+	(*CeremonyAbort)(nil),              // 10: vks.relay.v1.CeremonyAbort
+	(*TransactionDecisionRequest)(nil), // 11: vks.relay.v1.TransactionDecisionRequest
+	(*TransactionApproval)(nil),        // 12: vks.relay.v1.TransactionApproval
+	(*SigningAttemptRequest)(nil),      // 13: vks.relay.v1.SigningAttemptRequest
+	(*TransactionResult)(nil),          // 14: vks.relay.v1.TransactionResult
+	(*SignerAnswer)(nil),               // 15: vks.relay.v1.SignerAnswer
+	(*AnswerVaultVersion)(nil),         // 16: vks.relay.v1.AnswerVaultVersion
+	(*AnswerAttempt)(nil),              // 17: vks.relay.v1.AnswerAttempt
+	(*AnswerCertificate)(nil),          // 18: vks.relay.v1.AnswerCertificate
+	(*AnswerIntent)(nil),               // 19: vks.relay.v1.AnswerIntent
+	(*AnswerAccount)(nil),              // 20: vks.relay.v1.AnswerAccount
+	(*NotYet)(nil),                     // 21: vks.relay.v1.NotYet
+	(*Refused)(nil),                    // 22: vks.relay.v1.Refused
+	(*CertificateStored)(nil),          // 23: vks.relay.v1.CertificateStored
 }
 var file_vks_relay_v1_control_proto_depIdxs = []int32{
-	5, // 0: vks.relay.v1.AccountManifest.spent_epoch_proofs:type_name -> vks.relay.v1.CertificateAcceptance
-	5, // 1: vks.relay.v1.AccountCertificate.acceptances:type_name -> vks.relay.v1.CertificateAcceptance
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7,  // 0: vks.relay.v1.AccountManifest.spent_epoch_proofs:type_name -> vks.relay.v1.CertificateAcceptance
+	7,  // 1: vks.relay.v1.AccountCertificate.acceptances:type_name -> vks.relay.v1.CertificateAcceptance
+	16, // 2: vks.relay.v1.SignerAnswer.vault_version:type_name -> vks.relay.v1.AnswerVaultVersion
+	17, // 3: vks.relay.v1.SignerAnswer.attempt:type_name -> vks.relay.v1.AnswerAttempt
+	18, // 4: vks.relay.v1.SignerAnswer.certificate:type_name -> vks.relay.v1.AnswerCertificate
+	19, // 5: vks.relay.v1.SignerAnswer.intent:type_name -> vks.relay.v1.AnswerIntent
+	20, // 6: vks.relay.v1.SignerAnswer.account:type_name -> vks.relay.v1.AnswerAccount
+	21, // 7: vks.relay.v1.SignerAnswer.not_yet:type_name -> vks.relay.v1.NotYet
+	22, // 8: vks.relay.v1.SignerAnswer.refused:type_name -> vks.relay.v1.Refused
+	23, // 9: vks.relay.v1.SignerAnswer.stored:type_name -> vks.relay.v1.CertificateStored
+	0,  // 10: vks.relay.v1.NotYet.reason:type_name -> vks.relay.v1.NotYetReason
+	1,  // 11: vks.relay.v1.Refused.reason:type_name -> vks.relay.v1.RefusalReason
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_vks_relay_v1_control_proto_init() }
@@ -1856,18 +3393,29 @@ func file_vks_relay_v1_control_proto_init() {
 	if File_vks_relay_v1_control_proto != nil {
 		return
 	}
+	file_vks_relay_v1_control_proto_msgTypes[13].OneofWrappers = []any{
+		(*signerAnswer_VaultVersion)(nil),
+		(*signerAnswer_Attempt)(nil),
+		(*signerAnswer_Certificate)(nil),
+		(*signerAnswer_Intent)(nil),
+		(*signerAnswer_Account)(nil),
+		(*signerAnswer_NotYet)(nil),
+		(*signerAnswer_Refused)(nil),
+		(*signerAnswer_Stored)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vks_relay_v1_control_proto_rawDesc), len(file_vks_relay_v1_control_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   13,
+			NumEnums:      2,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_vks_relay_v1_control_proto_goTypes,
 		DependencyIndexes: file_vks_relay_v1_control_proto_depIdxs,
+		EnumInfos:         file_vks_relay_v1_control_proto_enumTypes,
 		MessageInfos:      file_vks_relay_v1_control_proto_msgTypes,
 	}.Build()
 	File_vks_relay_v1_control_proto = out.File

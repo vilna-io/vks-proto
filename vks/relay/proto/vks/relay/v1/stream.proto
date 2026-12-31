@@ -30,6 +30,7 @@ export message SignerFrame {
     KeyAttestation key_attestation = 12;
     VaultConflictReport vault_conflict_report = 13;
     VaultLineageRequest vault_lineage_request = 14;
+    SignerAnswer answer = 15;
   }
 }
 

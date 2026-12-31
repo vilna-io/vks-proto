@@ -31,8 +31,8 @@ func TestSignerIsolatedValidationBoundaries(t *testing.T) {
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)
 	}
-	if len(cases) != 83 {
-		t.Fatalf("boundary inventory: %d cases, want 83", len(cases))
+	if len(cases) != 92 {
+		t.Fatalf("boundary inventory: %d cases, want 92", len(cases))
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {

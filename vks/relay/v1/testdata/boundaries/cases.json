@@ -662,5 +662,77 @@
     "valid": false,
     "field": "quorum_signer_ids",
     "rule": "repeated.unique"
+  },
+  {
+    "name": "SignerAnswer.subject.absent",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.subject.absent.textproto",
+    "valid": false,
+    "field": "subject",
+    "rule": "required"
+  },
+  {
+    "name": "SignerAnswer.outcome.absent",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.outcome.absent.textproto",
+    "valid": false,
+    "field": "outcome",
+    "rule": "required"
+  },
+  {
+    "name": "SignerAnswer.not_yet.reason.zero",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.not_yet.reason.zero.textproto",
+    "valid": false,
+    "field": "not_yet.reason",
+    "rule": "enum.not_in"
+  },
+  {
+    "name": "SignerAnswer.not_yet.reason.undefined",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.not_yet.reason.undefined.textproto",
+    "valid": false,
+    "field": "not_yet.reason",
+    "rule": "enum.defined_only"
+  },
+  {
+    "name": "SignerAnswer.refused.reason.zero",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.refused.reason.zero.textproto",
+    "valid": false,
+    "field": "refused.reason",
+    "rule": "enum.not_in"
+  },
+  {
+    "name": "SignerAnswer.refused.reason.undefined",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.refused.reason.undefined.textproto",
+    "valid": false,
+    "field": "refused.reason",
+    "rule": "enum.defined_only"
+  },
+  {
+    "name": "SignerAnswer.stored.attempt_subject",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.stored.attempt_subject.textproto",
+    "valid": false,
+    "field": "",
+    "rule": "answer.stored_names_certificate"
+  },
+  {
+    "name": "SignerAnswer.stored.canonical.bytes_134",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.stored.canonical.bytes_134.textproto",
+    "valid": true,
+    "field": "stored.canonical",
+    "rule": ""
+  },
+  {
+    "name": "SignerAnswer.stored.canonical.bytes_135",
+    "message": "SignerAnswer",
+    "file": "SignerAnswer.stored.canonical.bytes_135.textproto",
+    "valid": false,
+    "field": "stored.canonical",
+    "rule": "bytes.max_len"
   }
 ]

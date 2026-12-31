@@ -68,6 +68,7 @@ func TestStreamFramesUseExplicitPayloadOneofsAndPreserveWireCases(t *testing.T) 
 		12: "key_attestation",
 		13: "vault_conflict_report",
 		14: "vault_lineage_request",
+		15: "answer",
 	})
 
 	assertOneofCases(t, "HubFrame", map[protoreflect.FieldNumber]string{

@@ -1,0 +1,3 @@
+# vks.relay.v1.SignerAnswer
+# One isolated boundary; all other fields remain a reviewed valid fixture.
+not_yet: {reason: NOT_YET_REASON_ACCOUNT_STATE_BEHIND}
