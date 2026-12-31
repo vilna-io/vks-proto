@@ -99,6 +99,7 @@ the receiver's duties and the answer table.
 - Every signer list the hub sends is unique and strictly ascending by byte order, and a
   node refuses any other list.
 - An envelope of an attempt the node has not admitted is dropped with silence; a node
-  refuses an attempt id it already holds a run of, ended or not.
+  answers a repeat of a request it holds a run of from that run, and refuses another
+  request under an attempt id it holds a run of.
 - The library inputs of a change of access come from the node's own verified records,
   never from the frame. Nothing the hub sends ends the node process.

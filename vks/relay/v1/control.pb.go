@@ -353,8 +353,8 @@ func (b0 VaultAcceptance_builder) Build() *VaultAcceptance {
 // vault version of the certificate at base_key_epoch; the new access structure from its own
 // current final version of the vault; the job roster and the party names, PartyName(holder),
 // of the new version's holders, together with T; and, for a holder of the active state, its
-// own key share of that state. The library accepts no expected public key: a holder new to the
-// account compares the public key of its new share with the public key of the certificate at
+// own key share of that state. The library accepts no expected public key: every holder
+// compares the public key of its new share with the public key of the certificate at
 // base_key_epoch before it signs a key attestation. The node takes part only if the manifest
 // names its current final version, it holds a seat in it, the account belongs to the vault,
 // and quorum_signer_ids is a set of holders of the account's active state that keep a seat in
@@ -616,8 +616,9 @@ type AccountManifest_builder struct {
 
 	AccountId []byte
 	// The session number. A run whose session failed is never continued: a new run gets a new
-	// attempt_id and starts again from the shares of the account's active state. A node refuses
-	// an attempt_id it already holds a run of, ended or not.
+	// attempt_id and starts again from the shares of the account's active state. A node answers
+	// a repeat of a request it holds a run of from that run, ended or not, and refuses another
+	// request under an attempt_id it holds a run of.
 	AttemptId         []byte
 	StartsAtUnixMs    *int64
 	ManifestCanonical []byte
@@ -1204,10 +1205,12 @@ func (b0 AccountCertificate_builder) Build() *AccountCertificate {
 
 // AccountClosed is the hub's statement that an account that never became active is over:
 // failed, expired or aborted. Idempotent, derived from committed state and repeated on
-// connect and on every reconciliation tick. A node retires a provisioning account on it,
-// answers a repeat for an account it already retired with silence, and refuses it for an
-// active account (SignerAnswer, REFUSAL_REASON_CHECK_FAILED). It does not end a session of
-// an active account: CeremonyAbort does.
+// connect and on every reconciliation tick. A node retires on it a provisioning account
+// whose key generation it took part in, and answers with silence a repeat for an account it
+// already retired and a frame for an account it does not hold. It refuses the frame for an
+// active account and for an account it is becoming a holder of through a change of access
+// (SignerAnswer, REFUSAL_REASON_CHECK_FAILED), and changes nothing. It does not end a
+// session of an active account: CeremonyAbort does.
 type AccountClosed struct {
 	state                          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AccountId           []byte                 `protobuf:"bytes,1,opt,name=account_id,json=accountId"`
