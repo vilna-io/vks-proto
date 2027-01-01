@@ -141,7 +141,7 @@ Rules for both sides:
 - A draft and its final certificate have one hash and so one subject; "stored" is valid only for a certificate the hub holds as final.
 - "Stored" stops the routine resending of that certificate to this node. It is not permanent: when the node later answers `NOT_YET_REASON_ACCOUNT_STATE_BEHIND`, `REFUSAL_REASON_NO_SHARE` or `REFUSAL_REASON_NOT_PARTICIPANT` to a subject of that account the hub delivered, the hub clears its mark and delivers the account's current final certificate, with its predecessors if needed, once more within its per-node delivery pace. The hub never takes a stored statement as evidence that the node holds the account.
 
-Which hub frame is answered how. Every answer names the subject in the column "Subject"; silence is allowed only where a row says so.
+Which hub frame is answered how. Every answer names the subject in the column "Subject"; silence is allowed only where a row says so. A frame whose artifact does not decode is answered `CHECK_FAILED` when the frame's own fields name the subject, as the attempt of an account manifest does; an invitation or an account certificate that does not decode names no subject and gets silence.
 
 | Hub frame (field) | Subject | Not yet | Refused | Other answer |
 | --- | --- | --- | --- | --- |
