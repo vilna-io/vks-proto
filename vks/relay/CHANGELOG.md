@@ -87,12 +87,15 @@ the receiver's duties and the answer table.
   (`answer.stored_names_certificate`). Both reason sets are closed.
 - An answer changes only the pace at which the hub delivers that subject to the node and
   what the hub shows its operator; it never closes an account, spends another node's
-  tries or changes the state of a vault version. Answers count against the session's
-  control-frame budget.
+  tries or changes the state of a vault version. An answer about a vault version holds
+  nothing. Answers count, like every frame but a heartbeat, against the hub's frame rate
+  for the node; a stream over it ends with the gRPC status `RESOURCE_EXHAUSTED`.
 
 ### Rules
 
 - Receivers validate every frame before dispatch and refuse frames that fail validation.
+- A signer sends one hello per stream; a second one ends the session with
+  `PROTOCOL_ERROR_CODE_IDENTITY_MISMATCH`.
 - After the hello exchange, an unknown frame case is answered with
   `PROTOCOL_ERROR_CODE_UNSUPPORTED_MESSAGE`; a `ProtocolError` is never answered with a
   `ProtocolError`.
